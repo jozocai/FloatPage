@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-7BHjLeYN+ObFFQGsrGV7tEFURqg2nwRcz0g6tIXSpSI='; base-uri 'none'; form-action 'none'">
+<title>小红书跳转已暂停</title>
+<style>
+  :root {
+    --sky: #e8f7f7;
+    --mist: #f8fbfa;
+    --ink: #133f49;
+    --text: #385d65;
+    --quiet: #507178;
+    --teal: #087875;
+    --on-teal: #fff;
+    --glass: #ffffffbd;
+    --line: #0c817d52;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sky: #123547;
+      --mist: #12232f;
+      --ink: #efffff;
+      --text: #c9e0e5;
+      --quiet: #abc7ce;
+      --teal: #77ded3;
+      --on-teal: #093837;
+      --glass: #d2ffff0f;
+      --line: #77ded359;
+    }
+  }
+  * {box-sizing: border-box}
+  body {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    background: linear-gradient(var(--sky), var(--mist) 68%);
+    font: 14px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    text-align: center;
+    color: var(--text);
+  }
+  main {padding: 10px 12px}
+  svg {display: block; height: clamp(44px, 16vh, 80px); margin: auto; color: var(--teal)}
+  h1 {margin: 14px 0 12px; font-size: 22px; font-weight: 650; line-height: 1.35; color: var(--ink)}
+  p {margin: 0}
+  nav {margin: 24px 0 16px; display: flex; justify-content: center; gap: 12px}
+  a {
+    padding: 8px;
+    width: 108px;
+    font-weight: 600;
+    color: var(--teal);
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    text-decoration: none;
+  }
+  a:last-child {color: var(--on-teal); background: var(--teal); border-color: transparent}
+  a:hover {box-shadow: 0 3px 10px #09676521; border-color: var(--teal)}
+  a:active {transform: translateY(1px)}
+  a:focus-visible {outline: 2px solid var(--teal); outline-offset: 3px}
+  footer {font-size: 13px; color: var(--quiet)}
+  kbd {
+    font: 500 12px/1.5 -apple-system, sans-serif;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 5px;
+    background: var(--glass);
+  }
+  @media (max-width: 400px), (max-height: 320px) {
+    body {font-size: 13px}
+    h1 {font-size: 19px}
+    nav {gap: 9px}
+    a {width: 98px; font-size: 14px}
+  }
+  @media (max-height: 320px) {
+    h1 {margin: 6px 0}
+    nav {margin: 12px 0 8px}
+    a {padding: 5px}
+    footer {font-size: 12px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 144 80" aria-hidden="true">
+    <circle cx="72" cy="40" r="39" fill="currentColor" opacity=".08"/>
+    <g stroke="currentColor" fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M47 37a25 25 0 0 1 46-10m-1-10 1 10-10-1M97 43a25 25 0 0 1-46 10m1 10-1-10 10 1" stroke-width="3.5"/>
+      <path d="M67 33v14m10-14v14" stroke-width="5"/>
+    </g>
+  </svg>
+  <h1>小红书跳转已暂停</h1>
+  <p>网页在 xiaohongshu.com 和 rednote.com 间反复跳转。</p>
+  <p>若使用 Clash，请确认两个域名走同一出口。</p>
+  <nav aria-label="选择站点">
+    <a href="https://www.xiaohongshu.com/explore">小红书</a>
+    <a href="https://www.rednote.com/">RedNote</a>
+    <a href="floatpage://fresh-xhs" aria-label="用临时会话打开小红书" title="用临时会话打开小红书">临时会话</a>
+  </nav>
+  <footer>临时会话不会清除原有 Cookie。<span id="reloadKey">按 <kbd>⌘R</kbd> 重试原地址。</span></footer>
+</main>
+</body>
+</html>

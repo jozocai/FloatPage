@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>浮页</title>
+<style>
+  :root {
+    --sky: linear-gradient(180deg, #a5dfed, #d6f2f3 35%, #f5f9ee 66%, #ffe5c8 80%);
+    --cloud: #fffcf5;
+    --trail: #4695a6;
+    --far: #accfc7;
+    --pale: #82bcb4;
+    --hill: #519e98;
+    --trees: #267e7d;
+    --shore: #0c585d;
+    --lake: #8accca;
+    --water: #d3eddf;
+    --wake: #fffdea;
+    --tip: #245f60;
+    --title: #133f49;
+    --ink: #264953;
+    --hint: #647e84;
+    --accent: #0c817d;
+    --glass: rgba(255, 255, 255, .9);
+    --outline: rgba(255, 255, 255, .74);
+    --line: rgba(18, 89, 93, .26);
+    --knob: #117e7b;
+    --light: #ffac77;
+    --land-height: clamp(126px, 32vh, 400px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sky: linear-gradient(180deg, #0e223c, #183f55 38%, #2a5d6d 65%, #8d878c 80%);
+      --cloud: #6794a2;
+      --trail: #92e0dc;
+      --far: #456679;
+      --pale: #29596a;
+      --hill: #1a4658;
+      --trees: #0c3544;
+      --shore: #062632;
+      --lake: #1d4957;
+      --water: #387783;
+      --wake: #aedbda;
+      --tip: #d7f3f2;
+      --title: #f1fffe;
+      --ink: #edf9f9;
+      --hint: #b4c8cd;
+      --accent: #69dacf;
+      --glass: rgba(24, 51, 65, .94);
+      --outline: rgba(225, 254, 251, .17);
+      --line: rgba(198, 255, 248, .4);
+      --knob: #17827e;
+      --light: #ffebc6;
+    }
+    .clouds {opacity: .23}
+  }
+  * {box-sizing: border-box}
+  body {
+    margin: 0;
+    font: 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    color: var(--ink);
+    background: var(--sky) fixed;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .scene {position: fixed; inset: 0; pointer-events: none; overflow: hidden}
+  .scene > svg {display: block; position: absolute; width: 100%}
+  .clouds {height: 60%; top: 0}
+  .lake {height: var(--land-height); bottom: 0}
+  .sun {
+    background: var(--light);
+    width: clamp(30px, 8vh, 68px);
+    height: clamp(30px, 8vh, 68px);
+    right: 19%;
+    bottom: calc(var(--land-height) * .684);
+    position: absolute;
+    border-radius: 50%;
+    box-shadow: 0 0 0 8px #fff6db45, 0 0 36px 14px #ffbb6f57;
+  }
+  main {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: clamp(8px, 6.5vh, 210px) 0 20px;
+    width: min(87%, 440px);
+    margin: 0 auto;
+  }
+  .plane {
+    width: auto;
+    height: clamp(50px, 16vh, 110px);
+    overflow: visible;
+    pointer-events: none;
+  }
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 24px;
+    font-weight: 650;
+    color: var(--title);
+    letter-spacing: .085em;
+    margin: 6px 0 clamp(16px, 4.5vh, 35px);
+  }
+  h1 span {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    border-left: 1px solid var(--line);
+    line-height: 1;
+    padding-left: 12px;
+  }
+  form {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 7px 0 15px;
+    gap: 11px;
+    background: var(--glass);
+    border-radius: 16px;
+    border: 1px solid var(--outline);
+    box-shadow: 0 7px 20px -5px #12455428, 0 2px 4px #16505a09;
+  }
+  form > svg {color: var(--hint); flex-shrink: 0}
+  input {
+    background: transparent;
+    border: none;
+    outline: none;
+    font: inherit;
+    line-height: 1.5;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    color: inherit;
+    caret-color: var(--accent);
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  input::placeholder {color: var(--hint); opacity: 1}
+  button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    height: 32px;
+    width: 32px;
+    background: var(--knob);
+    color: white;
+    border: none;
+    border-radius: 11px;
+    cursor: pointer;
+  }
+  button:hover {filter: brightness(1.14)}
+  button:active {filter: brightness(.94)}
+  nav {
+    display: flex;
+    width: 96%;
+    justify-content: space-between;
+    margin-top: clamp(18px, 5vh, 40px);
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+    display: grid;
+    justify-items: center;
+    font-size: 12px;
+    font-weight: 500;
+    gap: 6px;
+    white-space: nowrap;
+    width: 20%;
+    border-radius: 10px;
+  }
+  a svg {
+    width: 43px;
+    height: 43px;
+    border-radius: 14px;
+    box-shadow: 0 4px 9px -2px #16485822;
+    transition: transform .16s ease;
+  }
+  a:hover svg {transform: translateY(-2px)}
+  a:active svg {transform: scale(.96)}
+  a:focus-visible, button:focus-visible, form:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  footer {
+    position: absolute;
+    bottom: max(9px, 3vh);
+    color: var(--tip);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  kbd {font: 500 12px -apple-system, BlinkMacSystemFont, sans-serif}
+  @media (min-height: 630px) {
+    main {padding-top: 12vh}
+  }
+  @media (max-height: 450px) {
+    :root {--land-height: 29vh}
+    main {padding-top: 4vh}
+    h1 {margin: 3px 0 14px; font-size: 22px}
+    .plane {height: 15vh}
+    form {height: 44px}
+    nav {margin-top: 15px}
+    a {gap: 4px}
+    a svg {height: 38px; width: 38px; border-radius: 12px}
+    footer {display: none}
+  }
+  @media (max-height: 355px) {
+    main {padding-top: 5vh}
+    h1 {font-size: 20px; margin: 0 0 12px}
+    .plane {position: absolute; height: 28px; right: calc(50% + 78px); top: 5vh}
+    .birds, .scene .stars {display: none}
+    form {height: 41px}
+    button {height: 29px; width: 29px; border-radius: 10px}
+  }
+  @media (max-height: 250px) {
+    :root {--land-height: 24vh}
+    nav {margin-top: 12px}
+    a svg {height: 34px; width: 34px; border-radius: 11px}
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a svg {transition: none}
+  }
+</style>
+</head>
+<body>
+<div aria-hidden="true" class="scene">
+  <svg class="clouds" viewBox="0 0 480 300" preserveAspectRatio="none">
+    <g fill="var(--cloud)">
+      <path opacity=".48" d="M-4 44C8 38 21 39 29 51Q48 45 58 64C67 65 78 63 84 70H-4Z"/>
+      <path opacity=".38" d="M375 118Q382 110 399 111Q405 94 426 97C435 80 450 79 462 87Q468 77 487 80V118Z"/>
+      <path opacity=".44" d="M-8 155Q3 148 12 151Q31 129 47 145Q70 142 88 159H-8Z"/>
+      <g opacity=".45">
+        <rect x="34" y="77" width="71" height="3" rx="1.5"/>
+        <rect x="354" y="125" width="49" height="3" rx="1.5"/>
+        <rect x="444" y="127" width="64" height="4" rx="2"/>
+      </g>
+    </g>
+  </svg>
+  <svg class="stars" viewBox="0 0 480 300" preserveAspectRatio="none" fill="#fff9e9">
+    <circle cx="102" cy="43" r="1.3"/><circle cx="54" cy="106" r="1.5"/>
+    <circle cx="381" cy="74" r=".8"/><circle cx="345" cy="25" r="1.2"/>
+    <circle cx="433" cy="36" r="1.4"/><circle cx="157" cy="19" r=".8"/>
+    <circle cx="298" cy="108" r=".9"/><circle cx="329" cy="83" r="1.2"/>
+    <path d="M398 38l1 5 5 1-5 1-1 5-1-5-5-1 5-1ZM128 56l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+  </svg>
+  <div class="sun"></div>
+  <svg class="lake" viewBox="0 0 480 160" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="water" x2="0" y2="1">
+        <stop stop-color="var(--water)"/>
+        <stop offset="1" stop-color="var(--lake)"/>
+      </linearGradient>
+      <path id="pine" d="M0 0v-3l-4 .3 2.8-4-2 .6 2.5-4.2-1.6.3L0-16l2.4 6-1.6-.3L3.2-6l-2-.6L4-2.7 0-3Z"/>
+    </defs>
+    <path fill="var(--far)" d="M0 33L31 20 55 28 63 27 109 48 132 42Q139 40 157 48L216 69Q243 64 272 51L292 45 306 46 338 34 353 35 374 32 418 43 480 18V89H0Z"/>
+    <path fill="var(--pale)" d="M0 21L27 39 51 41 101 59 139 54 151 55 200 73 235 71 263 61 292 57 330 44 361 52 394 50 450 37 480 22V92H0Z"/>
+    <path fill="var(--hill)" d="M0 36Q13 32 38 43L74 48 122 68 154 66 173 74 203 79 224 84H256L292 74 307 66 334 64 352 60 378 62 426 48 465 24 480 20V94H0Z"/>
+    <path fill="var(--trees)" d="M0 42L22 48 26 47 58 57 73 64 88 66 107 76 131 79 170 88 161 94H0ZM480 38L460 40 448 51 428 56 403 70 372 76 358 84 321 88 307 92H480Z"/>
+    <path fill="url(#water)" d="M0 85H480V160H0Z"/>
+    <path fill="var(--trees)" opacity=".18" d="M0 86H178L149 89 133 91 107 93 59 105 0 113ZM480 85H340L322 88 365 91 407 98 480 118Z"/>
+    <g fill="none" stroke="var(--wake)" stroke-linecap="round" opacity=".86">
+      <path d="M113 90h88m10-2h31m16 2h55m-69 5h20m-161 3h52m20 0h13m93 5h28m-97 2h21m15 0h5m-106 5h27m-43 5h30m117 2h35m-126 1h19m-18 7h25m103-15h37"/>
+      <path stroke-width="1.8" d="M357 89h40m-29 3h44m-65 4h41m-21 4h35m-50 5h16m18 1h24m-45 4h23m-6 6h18m-39 4h28m-28 6h10m-22 6h11"/>
+      <path opacity=".6" d="M47 110h36m-4 16h49m-10 7h22m203 13h23m-265-3h22m-45-8h21m38 14h12m222-11h40m-20 8h25"/>
+    </g>
+    <g fill="var(--shore)">
+      <path d="M0 55L14 61 26 72 55 84 59 87 82 92 86 96 107 99 124 103H0ZM480 68L465 78 451 80 446 85 425 90 420 98 407 101 402 105 392 106H480Z"/>
+      <g transform="translate(0 78) scale(1.55)"><use href="#pine" x="7"/><use href="#pine" x="13"/><use href="#pine" x="23" y="6"/></g>
+      <use href="#pine" x="28" y="76"/><use href="#pine" x="44" y="85"/><use href="#pine" x="68" y="94"/>
+      <g transform="translate(478 89) scale(1.7)"><use href="#pine" x="-4"/><use href="#pine" x="-10" y="2"/></g>
+      <use href="#pine" x="447" y="88"/><use href="#pine" x="442" y="88"/><use href="#pine" x="433" y="92"/>
+      <path opacity=".25" d="M0 103H94L65 106 42 114 0 121ZM480 106H406L428 109 442 115 480 124Z"/>
+    </g>
+    <g transform="translate(243 111)">
+      <path d="M-10-1H8L4 2H-6Z" fill="var(--shore)"/>
+      <path d="M-1-3H-9L-1-20Z" fill="#fff7df"/>
+      <path d="M0-16L7-3H0Z" fill="#f99a6f"/>
+      <path d="M-6 4H7L4 6H-3Z" fill="var(--shore)" opacity=".3"/>
+    </g>
+  </svg>
+</div>
+<main>
+  <svg class="plane" viewBox="0 0 106 85" aria-hidden="true">
+    <defs>
+      <linearGradient id="wing" x2=".3" y2="1">
+        <stop stop-color="#fff"/><stop offset="1" stop-color="#f5ffff"/>
+      </linearGradient>
+      <linearGradient id="fold" x1="0" y1="1" x2=".5" y2=".3">
+        <stop stop-color="#2c92a1"/><stop offset="1" stop-color="#84ccd2"/>
+      </linearGradient>
+    </defs>
+    <path d="M-152 48C-136 71-73 85-66 64C-61 45-92 47-83 67S-17 87 21 59" fill="none" stroke="var(--trail)" stroke-width="1.65" opacity=".75" stroke-linecap="round" stroke-dasharray="4 6"/>
+    <path d="M44 76L68 57 49 48Z" fill="#167783"/>
+    <path d="M3 31L101 4 35 44Z" fill="#fff"/>
+    <path d="M35 44L101 4 49 48 44 76Z" fill="url(#fold)"/>
+    <path d="M48.7 48.1L79 68 101 4Z" fill="url(#wing)"/>
+    <g class="birds" stroke="var(--trail)" fill="none" stroke-linecap="round" stroke-width="1.5" opacity=".75">
+      <path d="M127 61Q132 59 135 64Q136 59 142 58M151 41Q159 40 164 46Q165 39 174 36"/>
+    </g>
+  </svg>
+  <h1>浮页<span>FloatPage</span></h1>
+  <form>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round">
+      <circle cx="7.8" cy="7.8" r="5.8"/><path d="m12.2 12.2 4 4"/>
+    </svg>
+    <input type="text" aria-label="搜索或输入网址" placeholder="搜索或输入网址" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required>
+    <button aria-label="前往" title="前往">
+      <svg width="18" height="18" aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9H15M10 4L15 9 10 14"/>
+      </svg>
+    </button>
+  </form>
+  <nav aria-label="常用网站">
+    <a href="https://www.google.com/">
+      <svg aria-hidden="true" viewBox="0 0 44 44">
+        <rect width="44" height="44" fill="white"/>
+        <g transform="translate(8 8) scale(1.16667)">
+          <path fill="#4285f4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.4 3.62v3.01h3.88c2.27-2.09 3.58-5.17 3.58-8.82Z"/>
+          <path fill="#34a853" d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3.01c-1.08.72-2.45 1.14-4.06 1.14-3.13 0-5.78-2.11-6.73-4.95H1.26v3.11A12 12 0 0 0 12 24Z"/>
+          <path fill="#fbbc05" d="M5.27 14.27a7.27 7.27 0 0 1 0-4.54V6.62H1.26a12.11 12.11 0 0 0 0 10.76Z"/>
+          <path fill="#ea4335" d="M12 4.78c1.76 0 3.34.6 4.58 1.79l3.43-3.44A11.53 11.53 0 0 0 12 0 12 12 0 0 0 1.26 6.62l4.01 3.11C6.22 6.89 8.87 4.78 12 4.78Z"/>
+        </g>
+      </svg>
+      Google
+    </a>
+    <a href="https://www.bilibili.com/">
+      <svg aria-hidden="true" viewBox="0 0 44 44">
+        <rect width="44" height="44" fill="#fa7298"/>
+        <g stroke="#fff" fill="none" stroke-width="2.8" stroke-linecap="round">
+          <path d="m15 9 4 4m10-4-4 4M16.5 21v4m11-4v4"/>
+          <rect x="10" y="14" width="24" height="18" rx="5.5"/>
+        </g>
+      </svg>
+      哔哩哔哩
+    </a>
+    <a href="https://www.zhihu.com/">
+      <svg aria-hidden="true" viewBox="0 0 44 44">
+        <rect width="44" height="44" fill="#1677fb"/>
+        <path d="M14 9L10 16M12.5 12H21M9 22H22M17 12Q17.5 30 10 34M16 25L22 32M25 13H34V31H30L27 34V31H25Z" stroke="white" stroke-width="2.1" fill="none" stroke-linejoin="round"/>
+      </svg>
+      知乎
+    </a>
+    <a href="https://www.xiaohongshu.com/explore">
+      <svg aria-hidden="true" viewBox="0 0 44 44">
+        <rect width="44" height="44" fill="#ff2442"/>
+        <g fill="#fff">
+          <path d="M8 15.4h2.35v11.25q0 1.95-2.1 1.95H6.8l-.7-2.2H8ZM4.65 18.4h2.2q-.3 5.3-1.6 8.6H2.9q1.45-3.6 1.75-8.6ZM11.6 18.4h2.2q.35 5 1.75 8.6h-2.3q-1.3-3.3-1.65-8.6Z"/>
+          <path d="M18.2 15.4h2.4l-2.05 4h.95l.65-1.3h2.15l-2.7 5h1.9v2h-4.2q-1.35 0-.7-1.35l1.35-2.45H16.9q-1.5 0-.8-1.65ZM16.1 26.35l5.25-.55v2.05l-5.25.65ZM22.2 16.7h6v2.15h-1.9v7.3h2.4v2.1h-7v-2.1H24v-7.3h-1.8Z"/>
+          <path d="M31.4 15.4h2.3v1.4h1.15q2.85 0 2.85 2.8v1.65h.55q2.8 0 2.8 2.8v2q0 2.45-2.55 2.45h-2.05l-.8-2.15h2.45q.65 0 .65-.65v-1.5q0-.85-.85-.85h-4.2v5.25h-2.3v-5.25h-2.75v-2.1h2.75v-2.4h-2.45V16.8h2.45Zm2.3 3.45v2.4h1.75V19.7q0-.85-.85-.85Z" fill-rule="evenodd"/>
+          <path d="M38.35 19.3v-1.2a1.3 1.3 0 1 1 1.3 1.3h-1.3Z"/>
+        </g>
+      </svg>
+      小红书
+    </a>
+    <a href="https://www.dianping.com/">
+      <svg aria-hidden="true" viewBox="0 0 512 512">
+        <rect width="512" height="512" fill="#ff6633"/>
+        <g fill="white">
+          <ellipse cx="211" cy="119.5" rx="67.7" ry="65.5"/>
+          <path d="M61 166.3 118.6 151.4C133 189 169 214.5 211 214.5C265 214.5 309 172.5 309 119.5Q309 111 307.5 102.4L365.2 87.6Q369 104 369 119.5C369 165 349 207 313.5 235.7C386 245.5 444 299.5 462 373L402.5 388C389.4 331 347 293 289 293C227 293 176 342 176 404Q176 421 184 445.5L124.5 460.4Q115 432 115 404C115 350 141 300 182.5 269.5C126 259 80 220 61 166.3Z"/>
+        </g>
+      </svg>
+      大众点评
+    </a>
+  </nav>
+  <footer id="stealthKey">置顶隐身  <kbd>⇧⌘H</kbd></footer>
+</main>
+<script>
+  const field = document.querySelector('input');
+  document.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const address = field.value.trim();
+    if (!address) {
+      field.focus();
+      return;
+    }
+    const bridge = window.webkit?.messageHandlers?.openAddress;
+    if (bridge) {
+      bridge.postMessage(address);
+      return;
+    }
+    // When opened independently in a regular browser.
+    const explicit = /^https?:\/\//i.test(address);
+    if (explicit || /^(?:localhost|[^\s/:]+\.[^\s/:]+|\[[\da-f:]+\])(?::\d+)?(?:[/?#]\S*)?$/i.test(address)) {
+      try {
+        location.assign(new URL(explicit ? address : 'https://' + address).href);
+        return;
+      } catch {}
+    }
+    location.assign('https://www.bing.com/search?q=' + encodeURIComponent(address));
+  });
+</script>
+</body>
+</html>
