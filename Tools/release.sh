@@ -25,7 +25,7 @@ xcrun --find stapler >/dev/null
 cd "$(dirname "$0")/.."
 version="$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)"
 [[ "$version" =~ ^[0-9]+([.][0-9]+){0,2}$ ]] || { echo "应用版本号无效。" >&2; exit 1; }
-out="$PWD/build/FloatPage-$version-AppleSilicon-notarized.zip"
+out="$PWD/build/FloatPage-$version-macOS-notarized.zip"
 if [[ -e "$out" || -L "$out" ]]; then
     echo "已有同名发布包，请先移走该文件或更新版本号。$out" >&2
     exit 1
@@ -37,10 +37,10 @@ work="$(mktemp -d "$PWD/build/.release.XXXXXXXX")"
 trap 'rm -rf "$work"' EXIT
 cp build.command Info.plist "$work/"
 cp -R Sources Resources "$work/"
-(cd "$work" && bash build.command --no-reveal)
+(cd "$work" && bash build.command --arch universal --no-reveal)
 app="$work/build/FloatPage.app"
 codesign --force --sign "$DEVELOPER_ID_APPLICATION" --timestamp --options runtime "$app"
-codesign --verify --deep --strict --verbose=2 "$app"
+codesign --verify --all-architectures --deep --strict --verbose=2 "$app"
 
 echo "正在提交签名应用并等待 Apple 公证结果…"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$work/submit.zip"
@@ -63,7 +63,8 @@ xcrun stapler staple "$app"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$work/release.zip"
 ditto -x -k "$work/release.zip" "$work/check"
 verified="$work/check/FloatPage.app"
-codesign --verify --deep --strict --verbose=2 "$verified"
+xcrun lipo "$verified/Contents/MacOS/FloatPage" -verify_arch arm64 x86_64
+codesign --verify --all-architectures --deep --strict --verbose=2 "$verified"
 xcrun stapler validate "$verified"
 spctl --assess --type execute --verbose=2 "$verified"
 mv "$work/release.zip" "$out"
