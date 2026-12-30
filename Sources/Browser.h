@@ -7,6 +7,7 @@
 - (void)browser:(FPBrowser *)browser openRequestInTab:(NSURLRequest *)request;
 - (WKWebView *)browser:(FPBrowser *)browser createTabWithConfiguration:(WKWebViewConfiguration *)configuration;
 - (void)browserRequestedFreshSession:(FPBrowser *)browser;
+- (void)browserRequestedEditFavorites:(FPBrowser *)browser;
 - (void)browserRequestedClose:(FPBrowser *)browser;
 @end
 
@@ -21,6 +22,7 @@
 - (instancetype)initWithMobile:(BOOL)mobile configuration:(WKWebViewConfiguration *)configuration;
 - (void)switchToMobile:(BOOL)mobile;
 - (void)refreshShortcutHints;
+- (void)refreshFavorites;
 - (void)reloadAfterSettingsChange;
 - (void)focusAddress:(id)sender;
 - (void)goHome:(id)sender;

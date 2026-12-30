@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta http-equiv="x-dns-prefetch-control" content="off">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>浮页</title>
 <style>
@@ -142,7 +143,7 @@
     user-select: text;
   }
   input::placeholder {color: var(--hint); opacity: 1}
-  button {
+  form button {
     display: grid;
     place-items: center;
     padding: 0;
@@ -154,8 +155,32 @@
     border-radius: 11px;
     cursor: pointer;
   }
-  button:hover {filter: brightness(1.14)}
+  form button:hover {filter: brightness(1.14)}
   button:active {filter: brightness(.94)}
+  #editFavorites {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: clamp(12px, 3vh, 22px);
+    padding: 0 12px;
+    height: 28px;
+    border-radius: 14px;
+    border: 1px solid var(--outline);
+    background: rgba(255, 255, 255, .48);
+    color: var(--tip);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  @media (prefers-color-scheme: dark) {
+    #editFavorites {background: rgba(14, 43, 57, .43)}
+  }
+  #editFavorites:hover {
+    background: var(--glass);
+    color: var(--accent);
+    box-shadow: 0 2px 8px #16505a14;
+  }
   nav {
     display: flex;
     width: 96%;
@@ -166,23 +191,42 @@
     color: inherit;
     text-decoration: none;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     font-size: 12px;
     font-weight: 500;
     gap: 6px;
     white-space: nowrap;
     width: 20%;
+    min-width: 0;
     border-radius: 10px;
   }
-  a svg {
+  .name {
+    width: calc(100% - 4px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+  a svg, .tile {
     width: 43px;
     height: 43px;
     border-radius: 14px;
     box-shadow: 0 4px 9px -2px #16485822;
     transition: transform .16s ease;
   }
-  a:hover svg {transform: translateY(-2px)}
-  a:active svg {transform: scale(.96)}
+  .tile {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background-image: linear-gradient(145deg, #ffffff30, transparent 62%, #09203218);
+    color: white;
+    font-size: 21px;
+    font-weight: 650;
+    line-height: 1;
+  }
+  .tile::before {content: attr(data-initial)}
+  a:hover > :first-child {transform: translateY(-2px)}
+  a:active > :first-child {transform: scale(.96)}
   a:focus-visible, button:focus-visible, form:focus-within {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
@@ -210,7 +254,9 @@
     form {height: 44px}
     nav {margin-top: 15px}
     a {gap: 4px}
-    a svg {height: 38px; width: 38px; border-radius: 12px}
+    a svg, .tile {height: 38px; width: 38px; border-radius: 12px}
+    .tile {font-size: 19px}
+    #editFavorites {margin-top: 9px; height: 26px}
     footer {display: none}
   }
   @media (max-height: 355px) {
@@ -219,15 +265,17 @@
     .plane {position: absolute; height: 28px; right: calc(50% + 78px); top: 5vh}
     .birds, .scene .stars {display: none}
     form {height: 41px}
-    button {height: 29px; width: 29px; border-radius: 10px}
+    form button {height: 29px; width: 29px; border-radius: 10px}
   }
   @media (max-height: 250px) {
     :root {--land-height: 24vh}
     nav {margin-top: 12px}
-    a svg {height: 34px; width: 34px; border-radius: 11px}
+    a svg, .tile {height: 34px; width: 34px; border-radius: 11px}
+    .tile {font-size: 17px}
+    #editFavorites {margin-top: 6px; height: 25px}
   }
   @media (prefers-reduced-motion: reduce) {
-    a svg {transition: none}
+    a svg, .tile {transition: none}
   }
 </style>
 </head>
@@ -330,7 +378,7 @@
           <path fill="#ea4335" d="M12 4.78c1.76 0 3.34.6 4.58 1.79l3.43-3.44A11.53 11.53 0 0 0 12 0 12 12 0 0 0 1.26 6.62l4.01 3.11C6.22 6.89 8.87 4.78 12 4.78Z"/>
         </g>
       </svg>
-      Google
+      <span class="name" dir="auto">Google</span>
     </a>
     <a href="https://www.bilibili.com/">
       <svg aria-hidden="true" viewBox="0 0 44 44">
@@ -340,14 +388,14 @@
           <rect x="10" y="14" width="24" height="18" rx="5.5"/>
         </g>
       </svg>
-      哔哩哔哩
+      <span class="name" dir="auto">哔哩哔哩</span>
     </a>
     <a href="https://www.zhihu.com/">
       <svg aria-hidden="true" viewBox="0 0 44 44">
         <rect width="44" height="44" fill="#1677fb"/>
         <path d="M14 9L10 16M12.5 12H21M9 22H22M17 12Q17.5 30 10 34M16 25L22 32M25 13H34V31H30L27 34V31H25Z" stroke="white" stroke-width="2.1" fill="none" stroke-linejoin="round"/>
       </svg>
-      知乎
+      <span class="name" dir="auto">知乎</span>
     </a>
     <a href="https://www.xiaohongshu.com/explore">
       <svg aria-hidden="true" viewBox="0 0 44 44">
@@ -359,7 +407,7 @@
           <path d="M38.35 19.3v-1.2a1.3 1.3 0 1 1 1.3 1.3h-1.3Z"/>
         </g>
       </svg>
-      小红书
+      <span class="name" dir="auto">小红书</span>
     </a>
     <a href="https://www.dianping.com/">
       <svg aria-hidden="true" viewBox="0 0 512 512">
@@ -369,12 +417,69 @@
           <path d="M61 166.3 118.6 151.4C133 189 169 214.5 211 214.5C265 214.5 309 172.5 309 119.5Q309 111 307.5 102.4L365.2 87.6Q369 104 369 119.5C369 165 349 207 313.5 235.7C386 245.5 444 299.5 462 373L402.5 388C389.4 331 347 293 289 293C227 293 176 342 176 404Q176 421 184 445.5L124.5 460.4Q115 432 115 404C115 350 141 300 182.5 269.5C126 259 80 220 61 166.3Z"/>
         </g>
       </svg>
-      大众点评
+      <span class="name" dir="auto">大众点评</span>
     </a>
   </nav>
+  <button id="editFavorites" type="button" title="编辑常用网站">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"
+         stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M9.8 3.4l2.8 2.8M2 14l3.4-.7 8.4-8.4a2 2 0 0 0-2.8-2.8L2.6 10.6 2 14Z"/>
+    </svg>
+    编辑常用网站
+  </button>
   <footer id="stealthKey">置顶隐身  <kbd>⇧⌘H</kbd></footer>
 </main>
 <script>
+  // Keep the bundled artwork independent of the current order and names.
+  const links = Array.from(document.querySelectorAll('nav a'));
+  const icons = links.map(link => {
+    link.title = link.textContent.trim() + '\n' + link.href;
+    return { domain: link.hostname.replace(/^www\./, ''), svg: link.querySelector('svg') };
+  });
+  const colors = ['#137e7b', '#3178ac', '#5a65bf', '#8b59ae', '#ba526c', '#b56335', '#307f61'];
+  const letters = Intl.Segmenter && new Intl.Segmenter('zh', { granularity: 'grapheme' });
+  function siteIcon(name, hostname) {
+    const host = hostname.replace(/\.$/, '');
+    const known = icons.find(({ domain }) => host === domain || host.endsWith('.' + domain));
+    if (known) return known.svg.cloneNode(true);
+    const tile = document.createElement('span');
+    tile.className = 'tile';
+    tile.setAttribute('aria-hidden', 'true');
+    tile.dataset.initial = letters ? letters.segment(name)[Symbol.iterator]().next().value.segment
+                                   : Array.from(name)[0];
+    let color = 0;
+    for (const ch of host) color = (color * 31 + ch.charCodeAt(0)) % colors.length;
+    tile.style.backgroundColor = colors[color];
+    return tile;
+  }
+
+  // Validate all five destinations before changing the visible shortcuts.
+  window.setFavorites = sites => {
+    if (!Array.isArray(sites) || sites.length !== links.length) return false;
+    const validated = [];
+    for (const site of sites) {
+      if (typeof site?.name !== 'string' || typeof site.url !== 'string') return false;
+      const name = site.name.trim();
+      if (!name || !/^https?:\/\/[^/?#@\\\s]+(?:[/?#]|$)/i.test(site.url)) return false;
+      let url;
+      try { url = new URL(site.url); } catch { return false; }
+      if (!url.hostname || url.username || url.password) return false;
+      validated.push({ name, url });
+    }
+    validated.forEach(({ name, url }, index) => {
+      const link = links[index];
+      link.href = url.href;
+      link.title = name + '\n' + url.href;
+      link.querySelector('.name').textContent = name;
+      link.firstElementChild.replaceWith(siteIcon(name, url.hostname));
+    });
+    return true;
+  };
+
+  document.getElementById('editFavorites').addEventListener('click', () => {
+    window.webkit?.messageHandlers?.editFavorites?.postMessage('edit');
+  });
+
   const field = document.querySelector('input');
   document.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();

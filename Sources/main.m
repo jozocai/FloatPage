@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 #import "Browser.h"
 #import "Address.h"
+#import "FavoritesPanel.h"
 #import "FloatingWindow.h"
 #import "Behavior.h"
 #import "WindowContent.h"
@@ -204,6 +205,15 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
     [tab.view.web loadRequest:[NSURLRequest requestWithURL:url]];
 }
 - (void)freshSession:(id)sender { [self browserRequestedFreshSession:_browser]; }
+- (void)browserRequestedEditFavorites:(FPBrowser *)browser {
+    if (browser == _browser) [self editFavorites:nil];
+}
+- (void)editFavorites:(id)sender {
+    if (NSApp.modalWindow || _window.attachedSheet) return;
+    if (FPEditFavorites()) {
+        for (FPBrowser *tab in _tabs) [tab refreshFavorites];
+    }
+}
 - (void)browserRequestedClose:(FPBrowser *)browser {
     [self closeTab:[_tabs indexOfObjectIdenticalTo:browser]];
 }
@@ -241,6 +251,7 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
 }
 
 - (void)addPreferencesTo:(NSMenu *)menu {
+    Item(menu, @"编辑常用网站…", @"", self, @selector(editFavorites:));
     NSMenu *appearance = Submenu(menu, @"外观");
     Item(appearance, @"跟随系统", @"", self, @selector(changeTheme:)).tag = FPThemeSystem;
     Item(appearance, @"浅色", @"", self, @selector(changeTheme:)).tag = FPThemeLight;
@@ -357,6 +368,7 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
     SEL action = item.action;
+    if (action == @selector(editFavorites:)) return !NSApp.modalWindow && !_window.attachedSheet;
     if (action == @selector(changeTheme:)) item.state = item.tag == _theme;
     if (action == @selector(toggleClash:)) {
         item.state = _proxy.mode == FPProxyClash;
@@ -557,9 +569,7 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
           @"focus", @"new", @"close", @"guide"] containsObject:identifier]) return YES;
     NSMenuItem *item = controller.shortcutItems[identifier];
     if (!item || ![controller validateMenuItem:item]) return NO;
-    BOOL previous = window.barsHidden;
     [self sendAction:item.action to:item.target from:item];
-    if ([identifier isEqual:@"borderless"]) FPReportBorderlessKey(previous != window.barsHidden);
     return YES;
 }
 @end

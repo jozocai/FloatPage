@@ -87,7 +87,6 @@ static NSString *GroupSymbol(NSString *name) {
 
 @interface FPShortcutPanel : NSPanel
 - (BOOL)recordEvent:(NSEvent *)event;
-- (void)showKeyResult:(NSString *)result;
 - (void)showForOwner:(NSWindow *)owner;
 @end
 
@@ -96,7 +95,7 @@ static NSString *GroupSymbol(NSString *name) {
     FPGuideView *_list;
     NSMutableDictionary<NSString *, FPKeyButton *> *_buttons;
     NSString *_editing;
-    NSTextField *_status, *_hint, *_legend, *_testResult;
+    NSTextField *_status, *_hint, *_legend;
     NSButton *_reset, *_cancel;
 }
 
@@ -119,7 +118,7 @@ static NSString *GroupSymbol(NSString *name) {
     self.contentView = root;
     CGFloat w = NSWidth(frame), h = NSHeight(frame);
     _status = Label(@"", 13, NSFontWeightSemibold);
-    _status.frame = NSMakeRect(Inset, 7, w - 166, 21);
+    _status.frame = NSMakeRect(Inset, 7, w - 2 * Inset, 21);
     _legend = Label(@"⌘ Command    ⌃ Control    ⌥ Option    ⇧ Shift", 11.5, NSFontWeightMedium);
     _legend.frame = NSMakeRect(Inset, 31, w - 2 * Inset, 19);
     _legend.textColor = NSColor.secondaryLabelColor;
@@ -131,14 +130,6 @@ static NSString *GroupSymbol(NSString *name) {
         label.autoresizingMask = NSViewWidthSizable;
         [root addSubview:label];
     }
-    _reset = [NSButton buttonWithTitle:@"恢复全部默认…" target:self action:@selector(confirmReset:)];
-    _cancel = [NSButton buttonWithTitle:@"取消录制" target:self action:@selector(cancelRecording:)];
-    for (NSButton *button in @[_reset, _cancel]) {
-        button.frame = NSMakeRect(w - 137, 3, 126, 30);
-        button.autoresizingMask = NSViewMinXMargin;
-        [root addSubview:button];
-    }
-
     _scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, Top, w, h - Top - Bottom)];
     _scroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     _scroll.drawsBackground = NO;
@@ -148,17 +139,16 @@ static NSString *GroupSymbol(NSString *name) {
     _buttons = [NSMutableDictionary dictionary];
     [self buildList];
 
-    NSTextField *test = Label(@"无边框检测", 12, NSFontWeightSemibold);
-    test.frame = NSMakeRect(Inset, h - 36, 74, 20);
-    test.autoresizingMask = NSViewMinYMargin;
-    [root addSubview:test];
-    _testResult = Label(@"", 12, NSFontWeightMedium);
-    _testResult.frame = NSMakeRect(Inset + 79, h - 36, w - 203, 20);
-    _testResult.autoresizingMask = NSViewMinYMargin | NSViewWidthSizable;
-    _testResult.toolTip = @"结束录制后，按无边框快捷键检查切换结果。";
-    [root addSubview:_testResult];
+    CGFloat buttonY = h - (Bottom + 32) / 2;
+    _reset = [NSButton buttonWithTitle:@"恢复全部默认…" target:self action:@selector(confirmReset:)];
+    _cancel = [NSButton buttonWithTitle:@"取消录制" target:self action:@selector(cancelRecording:)];
+    for (NSButton *button in @[_reset, _cancel]) {
+        button.frame = NSMakeRect(11, buttonY, 126, 32);
+        button.autoresizingMask = NSViewMinYMargin;
+        [root addSubview:button];
+    }
     NSButton *done = [NSButton buttonWithTitle:@"完成" target:self action:@selector(performClose:)];
-    done.frame = NSMakeRect(w - 98, h - 43, 87, 32);
+    done.frame = NSMakeRect(w - 98, buttonY, 87, 32);
     done.autoresizingMask = NSViewMinYMargin | NSViewMinXMargin;
     [root addSubview:done];
 
@@ -241,14 +231,6 @@ static NSString *GroupSymbol(NSString *name) {
     }
 }
 
-- (void)showKeyResult:(NSString *)result {
-    NSString *key = FPKeyLabel(@"borderless");
-    _testResult.stringValue = key.length ? [NSString stringWithFormat:@"%@  %@", key, result ?: @"等待按键"]
-                                         : @"尚未设置快捷键";
-    _testResult.textColor = !result ? NSColor.secondaryLabelColor :
-                            [result isEqual:@"已收到"] ? Accent() : NSColor.systemOrangeColor;
-}
-
 - (void)updateRecorder:(NSString *)message error:(BOOL)error {
     for (NSString *identifier in _buttons) {
         FPKeyButton *button = _buttons[identifier];
@@ -276,7 +258,6 @@ static NSString *GroupSymbol(NSString *name) {
 }
 
 - (void)bindingsChanged:(NSNotification *)notification {
-    [self showKeyResult:nil];
     [self updateRecorder:nil error:NO];
 }
 
@@ -345,7 +326,6 @@ static NSString *GroupSymbol(NSString *name) {
 - (void)showForOwner:(NSWindow *)owner {
     if (self.attachedSheet) return;
     _editing = nil;
-    [self showKeyResult:nil];
     [self updateRecorder:nil error:NO];
     [_list scrollPoint:NSZeroPoint];
     NSScreen *screen = owner.screen ?: NSScreen.mainScreen;
@@ -375,10 +355,6 @@ BOOL FPIsShortcutGuide(NSWindow *window) {
 
 BOOL FPHandleShortcutRecording(NSEvent *event) {
     return [panel recordEvent:event];
-}
-
-void FPReportBorderlessKey(BOOL switched) {
-    if (panel.visible) [panel showKeyResult:switched ? @"已收到" : @"未切换"];
 }
 
 void FPShowShortcutGuide(NSWindow *owner) {

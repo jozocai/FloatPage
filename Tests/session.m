@@ -1,5 +1,5 @@
 // In a macOS desktop session, run from the project root:
-// xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit Sources/{Browser,BrowserView,Address,Shortcuts}.m Tests/session.m -o session-test
+// xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit Sources/{Browser,BrowserView,Address,Favorites,Shortcuts}.m Tests/session.m -o session-test
 // ./session-test
 // No navigation. Two disposable in-memory stores model the old and fresh logins.
 #import "../Sources/Browser.h"

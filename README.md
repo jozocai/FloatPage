@@ -1,8 +1,10 @@
-# 浮页 2.3 · FloatPage
+# 浮页 FloatPage · Mac 摸鱼神器
 
-浮页是为 Apple 芯片 Mac 设计的小窗浏览器，使用系统自带的 WebKit。开启置顶隐身后，鼠标移出窗口，网页就会隐藏。移回原处，网页重新出现。
+**鼠标移出，窗口隐身。移回原处，网页重现。**
 
-**[下载浮页 2.3 · Apple 芯片版](https://github.com/jozocai/FloatPage/releases/download/v2.3.0/FloatPage-2.3-AppleSilicon.zip)**　[版本说明与校验值](https://github.com/jozocai/FloatPage/releases/tag/v2.3.0)　[自定义快捷键](#自定义快捷键)
+浮页是一款为 Apple 芯片 Mac 设计的悬浮小窗浏览器，使用系统自带的 WebKit。按 **⇧⌘H** 开启置顶隐身，按 **⇧⌘J** 收起上下工具栏。你还可以调节透明度、切换标签页，或把首页换成自己常用的五个网站。
+
+**[下载浮页 2.4 · Apple 芯片版](https://github.com/jozocai/FloatPage/releases/download/v2.4.0/FloatPage-2.4-AppleSilicon.zip)**　[版本说明与校验值](https://github.com/jozocai/FloatPage/releases/tag/v2.4.0)　[编辑首页](#编辑首页)　[自定义快捷键](#自定义快捷键)
 
 运行需要 macOS 12 或更高版本。单独为浮页指定 Clash 或自定义代理需要 macOS 14 或更新版本。
 
@@ -13,7 +15,7 @@
 
 ## 安装与升级
 
-1. 解压 `FloatPage-2.3-AppleSilicon.zip`。如果已安装旧版，请先保存网页内容并退出旧版。
+1. 解压 `FloatPage-2.4-AppleSilicon.zip`。如果已安装旧版，请先保存网页内容并退出旧版。
 2. 将 `FloatPage.app` 拖到“应用程序”，如果已有同名应用可选择替换。
 3. 双击打开。程序采用临时签名，未经 Apple 开发者身份签名或公证。若系统提示无法验证开发者，确认信任来源后，在“系统设置 → 隐私与安全性”找到浮页并选择“仍要打开”。macOS 12 的入口在“系统偏好设置 → 安全性与隐私 → 通用”。
 
@@ -30,7 +32,15 @@
 
 每个标签有独立的网页、前进后退记录和设备模式。新标签沿用当前标签的设备模式。普通标签共享 Cookie 和登录状态。所有标签都使用当前代理设置。浮页重启后打开本地开始页，不恢复上次打开的标签。
 
-开始页提供 Google、哔哩哔哩、知乎、小红书和大众点评快捷入口。地址栏和开始页的关键词搜索沿用必应。直接输入域名默认使用 HTTPS，访问本机 localhost 默认使用 HTTP。
+## 编辑首页
+
+1. 在开始页的五个图标下方点 **编辑常用网站**。浏览其他网页时，也可以点底栏 **… → 编辑常用网站**。
+2. 修改任意一行的名称和网址。可以填域名（如 `example.org`），也可以粘贴完整的 HTTP 或 HTTPS 网址。五行从上到下对应首页从左到右的五个位置。
+3. 点 **保存**，已打开的开始页会一起更新，重启后仍然保留。点 **取消** 放弃本次修改。
+
+点 **恢复默认** 可以预览 Google、哔哩哔哩、知乎、小红书和大众点评这组原始入口，点 **保存** 后生效。其他站点会用名称的首字符生成彩色图标，无需联网获取图标。网站列表保存在本机的应用偏好设置中。
+
+地址栏和开始页的关键词搜索使用必应。直接输入域名默认使用 HTTPS，访问本机 localhost 默认使用 HTTP。
 
 ## 窗口和设备
 
@@ -102,19 +112,9 @@ macOS 12 和 13 使用系统网络设置，无法在应用内单独指定代理�
 | 隐藏、最小化 | ⌘H、⌘M |
 | 退出 | ⌘Q |
 
-### 检查无边框快捷键
-
-打开“快捷键与手势”，结束录制后按当前的无边框快捷键（默认 ⇧⌘J），观察底部的“无边框检测”。按一次收起边框，再按一次恢复。
-
-- **已收到**　浮页收到了对应按键，且无边框状态发生变化。
-- **等待按键**　检测器还没有识别到这个组合键。如果按键后仍保持这个状态，请检查输入法或其他应用的快捷键设置。
-- **未切换**　浮页收到了按键，但无边框状态没有改变。可用“窗口 → 无边框模式”手动切换，或用“浏览 → 前往地址栏”恢复工具栏。
-
-重新打开面板即重置检测结果。检测只在浮页中生效，不需要全局键盘监听或辅助功能权限。
-
 ## 在 Mac 上自行构建
 
-克隆仓库或解压 [FloatPage-2.3-source.zip](https://github.com/jozocai/FloatPage/releases/download/v2.3.0/FloatPage-2.3-source.zip)，进入包含 `build.command` 的目录。使用带 macOS 14 或更新 SDK 的 Apple 命令行开发工具或 Xcode。如果还没有开发工具，可先在终端运行 `xcode-select --install`。
+克隆仓库或解压 [FloatPage-2.4-source.zip](https://github.com/jozocai/FloatPage/releases/download/v2.4.0/FloatPage-2.4-source.zip)，进入包含 `build.command` 的目录。使用带 macOS 14 或更新 SDK 的 Apple 命令行开发工具或 Xcode。如果还没有开发工具，可先在终端运行 `xcode-select --install`。
 
 ```sh
 bash build.command
@@ -124,13 +124,15 @@ bash build.command
 
 ### 测试
 
-在源码目录执行下列命令，分别验证窗口状态、快捷键、标签切换、跳转保护、地址解析和代理配置。
+在源码目录执行下列命令，分别验证窗口状态、快捷键、标签切换、跳转保护、地址解析、常用网站和代理配置。
 
 ```sh
 mkdir -p build
 clang -std=c11 -Wall -Wextra Tests/behavior.c -o build/behavior && ./build/behavior
 clang -std=c11 -Wall -Wextra Tests/redirects.c -o build/redirects && ./build/redirects
 clang -fobjc-arc -framework Foundation Tests/address.m Sources/Address.m -o build/address && ./build/address
+clang -fobjc-arc -framework Foundation Tests/favorites.m Sources/{Address,Favorites}.m -o build/favorites
+./build/favorites --write && ./build/favorites --read
 clang -fobjc-arc -framework Foundation -framework WebKit -framework Network Tests/proxy.m Sources/Proxy.m -o build/proxy && ./build/proxy
 clang -fobjc-arc -framework Foundation -framework AppKit Tests/bindings.m Sources/Shortcuts.m -o build/bindings
 ./build/bindings --write && ./build/bindings --read
@@ -143,14 +145,14 @@ codesign --verify --strict --verbose=2 build/FloatPage.app
 ```sh
 xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit Sources/{FloatingWindow,WindowContent,BrowserView,TabBar,Shortcuts}.m Tests/window.m -o build/window
 ./build/window
-xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit Sources/{Browser,BrowserView,Address,Shortcuts}.m Tests/session.m -o build/session
+xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit Sources/{Browser,BrowserView,Address,Favorites,Shortcuts}.m Tests/session.m -o build/session
 ./build/session
 ```
 
 快捷键测试会打开一个前台窗口，分别在地址栏和本地可编辑网页中发送按键，检查快捷键录入、冲突、改绑、取消、清除、恢复默认、提示更新和长按行为。测试期间请保持窗口位于前台。
 
 ```sh
-xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit -framework Network Sources/{Address,Browser,BrowserView,FloatingWindow,Proxy,ProxyPanel,ShortcutGuide,Shortcuts,TabBar,WindowContent}.m Tests/shortcuts.m -o build/shortcuts
+xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit -framework Network Sources/{Address,Browser,BrowserView,Favorites,FavoritesPanel,FloatingWindow,Proxy,ProxyPanel,ShortcutGuide,Shortcuts,TabBar,WindowContent}.m Tests/shortcuts.m -o build/shortcuts
 ./build/shortcuts
 ```
 

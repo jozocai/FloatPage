@@ -5,7 +5,7 @@ BOOL FPIsWebURL(NSURL *url) {
     return ([scheme isEqual:@"https"] || [scheme isEqual:@"http"]) && url.host.length > 0;
 }
 
-NSURL *FPAddress(NSString *text) {
+static NSURL *ParseAddress(NSString *text, BOOL allowSearch) {
     NSString *s = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (!s.length || s.length > 16384) return nil;
 
@@ -26,8 +26,17 @@ NSURL *FPAddress(NSString *text) {
     if (!explicit && ((hasScheme && !(hostLike && hasPort)) || [s hasPrefix:@"/"] ||
                       (single && [authority containsString:@"@"]))) return nil;
     if (explicit || (single && hostLike)) {
+        if (!allowSearch && ([s containsString:@"\\"] ||
+            [s rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location != NSNotFound)) return nil;
         NSString *prefix = loopback ? @"http://" : @"https://";
         NSString *raw = explicit ? s : [prefix stringByAppendingString:s];
+        if (!allowSearch) {
+            NSString *rest = [raw substringFromIndex:NSMaxRange([raw rangeOfString:@"://"])];
+            NSRange end = [rest rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"/?#"]];
+            NSString *server = end.location == NSNotFound ? rest : [rest substringToIndex:end.location];
+            if (!server.length || [server hasSuffix:@":"] || [server containsString:@"@"] ||
+                [server rangeOfCharacterFromSet:space].location != NSNotFound) return nil;
+        }
         raw = [raw stringByReplacingOccurrencesOfString:@" " withString:@"%20"];
         NSURLComponents *parts = [NSURLComponents componentsWithString:raw];
         if (parts.user || parts.password || parts.port.integerValue > 65535 ||
@@ -36,8 +45,12 @@ NSURL *FPAddress(NSString *text) {
         return FPIsWebURL(url) ? url : nil;
     }
 
+    if (!allowSearch) return nil;
     // '+' and '&' in a search (e.g. C++) must remain literal.
     NSString *q = [s stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.alphanumericCharacterSet];
     if (!q.length) return nil;
     return [NSURL URLWithString:[@"https://www.bing.com/search?q=" stringByAppendingString:q]];
 }
+
+NSURL *FPAddress(NSString *text) { return ParseAddress(text, YES); }
+NSURL *FPWebsiteAddress(NSString *text) { return ParseAddress(text, NO); }

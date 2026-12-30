@@ -1,5 +1,5 @@
 // Run from the project root in a macOS desktop session. The test opens one foreground window.
-// xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit -framework Network Sources/{Address,Browser,BrowserView,FloatingWindow,Proxy,ProxyPanel,ShortcutGuide,Shortcuts,TabBar,WindowContent}.m Tests/shortcuts.m -o shortcuts-test && ./shortcuts-test
+// xcrun clang -fobjc-arc -fblocks -framework AppKit -framework Foundation -framework WebKit -framework Network Sources/{Address,Browser,BrowserView,Favorites,FavoritesPanel,FloatingWindow,Proxy,ProxyPanel,ShortcutGuide,Shortcuts,TabBar,WindowContent}.m Tests/shortcuts.m -o shortcuts-test && ./shortcuts-test
 #import <AppKit/AppKit.h>
 #include <stdio.h>
 #define main FPAppMain
@@ -31,7 +31,7 @@ static void check(BOOL success, const char *what) {
     }
 }
 
-enum { ANSI_B = 0x0B, ANSI_J = 0x26, ANSI_H = 0x04 };
+enum { ANSI_B = 0x0B, ANSI_J = 0x26, ANSI_H = 0x04, ANSI_K = 0x28 };
 
 static void sendKey(NSWindow *window, unsigned short code, NSString *key, BOOL shift,
                     BOOL repeat, NSEventType type) {
@@ -101,12 +101,6 @@ static void checkCycle(FPApplication *app, BOOL address) {
     }
 }
 
-static BOOL hasLabel(NSView *view, NSString *text) {
-    if ([view isKindOfClass:NSTextField.class] && [[(NSTextField *)view stringValue] isEqual:text]) return YES;
-    for (NSView *child in view.subviews) if (hasLabel(child, text)) return YES;
-    return NO;
-}
-
 static NSButton *shortcutButton(NSView *view, NSString *identifier) {
     if ([view isKindOfClass:NSButton.class] && [view.identifier isEqual:identifier]) return (NSButton *)view;
     for (NSView *child in view.subviews) {
@@ -131,16 +125,20 @@ static void checkCustomBindings(FPApplication *app, NSWindow *guide) {
     sendKey(guide, ANSI_H, @"h", YES, NO, NSEventTypeKeyDown);
     check(!app.window.stealth && [FPKeyLabel(@"borderless") isEqual:@"⇧⌘J"],
           "a conflict neither executes the command nor changes the mapping");
-    sendKey(guide, 0x28, @"k", YES, NO, NSEventTypeKeyDown);
+    sendKey(guide, ANSI_K, @"k", YES, NO, NSEventTypeKeyDown);
     check(barsMatch(app, NO) && [button.title isEqual:@"⇧⌘K"] &&
           [app.browser.view.borderlessButton.toolTip containsString:@"⇧⌘K"] &&
           menuModifiers(@selector(toggleBars:), @"k") != 0 && menuModifiers(@selector(toggleBars:), @"j") == 0,
           "recording updates the panel, tooltip and menu without executing");
     sendKey(guide, ANSI_J, @"j", YES, NO, NSEventTypeKeyDown);
     check(barsMatch(app, NO), "the old key was released");
-    sendKey(guide, 0x28, @"k", YES, NO, NSEventTypeKeyDown);
-    check(barsMatch(app, YES) && hasLabel(guide.contentView, @"⇧⌘K  已收到"), "new binding works");
-    sendKey(guide, 0x28, @"k", YES, NO, NSEventTypeKeyDown);
+    sendKey(guide, ANSI_K, @"k", YES, NO, NSEventTypeKeyDown);
+    check(barsMatch(app, YES), "new binding hides the frame while the guide has focus");
+    sendKey(guide, ANSI_K, @"k", YES, YES, NSEventTypeKeyDown);
+    sendKey(guide, ANSI_K, @"k", YES, NO, NSEventTypeKeyUp);
+    check(barsMatch(app, YES), "holding the custom shortcut does not toggle twice");
+    sendKey(guide, ANSI_K, @"k", YES, NO, NSEventTypeKeyDown);
+    sendKey(guide, ANSI_K, @"k", YES, NO, NSEventTypeKeyUp);
     check(barsMatch(app, NO), "new binding restores controls");
     [button performClick:nil];
     recordSpecial(guide, 53);
@@ -149,6 +147,9 @@ static void checkCustomBindings(FPApplication *app, NSWindow *guide) {
     recordSpecial(guide, 51);
     check(!FPKeyLabel(@"borderless").length && menuModifiers(@selector(toggleBars:), @"k") == 0 &&
           ![app.browser.view.borderlessButton.toolTip containsString:@"⌘"], "Delete clears the binding");
+    sendKey(guide, ANSI_K, @"k", YES, NO, NSEventTypeKeyDown);
+    sendKey(guide, ANSI_K, @"k", YES, NO, NSEventTypeKeyUp);
+    check(barsMatch(app, NO), "cleared binding no longer toggles the frame");
     FPResetShortcuts();
     check([button.title isEqual:@"⇧⌘J"] && [app.browser.view.borderlessButton.toolTip containsString:@"⇧⌘J"],
           "reset restores all visible hints");
@@ -180,16 +181,14 @@ static void checkShortcuts(FPApplication *app) {
     [app showShortcuts:nil];
     NSWindow *guide = nil;
     for (NSWindow *panel in NSApp.windows) if (FPIsShortcutGuide(panel)) guide = panel;
-    check(guide.visible && hasLabel(guide.contentView, @"⇧⌘J  等待按键") &&
-          !hasLabel(guide.contentView, @"⇧⌘B  等待按键"), "only the J indicator starts idle");
+    check(guide.visible && shortcutButton(guide.contentView, @"borderless"),
+          "the shortcut guide exposes the editable borderless binding");
     sendKey(app.window, ANSI_B, @"文", YES, NO, NSEventTypeKeyDown);
     sendKey(app.window, ANSI_B, @"文", YES, NO, NSEventTypeKeyUp);
-    check(barsMatch(app, NO) && hasLabel(guide.contentView, @"⇧⌘J  等待按键"),
-          "physical B with non-Latin input leaves the window and indicator unchanged");
+    check(barsMatch(app, NO), "physical B with non-Latin input leaves the frame unchanged");
     sendKey(app.window, ANSI_J, @"", YES, NO, NSEventTypeKeyDown);
     sendKey(app.window, ANSI_J, @"", YES, NO, NSEventTypeKeyUp);
     check(barsMatch(app, YES), "physical J works without a character");
-    check(hasLabel(guide.contentView, @"⇧⌘J  已收到"), "J indicator confirms receipt");
     sendKey(app.window, ANSI_J, @"文", YES, NO, NSEventTypeKeyDown);
     sendKey(app.window, ANSI_J, @"文", YES, NO, NSEventTypeKeyUp);
     check(barsMatch(app, NO), "physical J restores the frame with a non-Latin input method");

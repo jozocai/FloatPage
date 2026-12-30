@@ -1,5 +1,6 @@
 #import "Browser.h"
 #import "Address.h"
+#import "Favorites.h"
 #import "Behavior.h"
 #import "RedirectGuard.h"
 #import "Shortcuts.h"
@@ -53,6 +54,7 @@ static NSArray<NSString *> *ObservedKeys(void) {
     config.preferences.javaScriptCanOpenWindowsAutomatically = NO;
     _bridge = config.userContentController;
     [_bridge addScriptMessageHandler:self name:@"openAddress"];
+    [_bridge addScriptMessageHandler:self name:@"editFavorites"];
     WKWebView *web = [[WKWebView alloc] initWithFrame:NSZeroRect configuration:config];
     web.navigationDelegate = self;
     web.UIDelegate = self;
@@ -87,6 +89,7 @@ static NSArray<NSString *> *ObservedKeys(void) {
         [web removeObserver:self forKeyPath:key context:PageContext];
     }
     [_bridge removeScriptMessageHandlerForName:@"openAddress"];
+    [_bridge removeScriptMessageHandlerForName:@"editFavorites"];
     [web stopLoading];
 }
 
@@ -118,6 +121,17 @@ static NSArray<NSString *> *ObservedKeys(void) {
 - (void)refreshShortcutHints {
     [_view refreshShortcutHints];
     [self updateLocalShortcutHint];
+}
+
+- (void)refreshFavorites {
+    if (_closed || ![_startURL isEqual:_view.web.URL]) return;
+    // A navigation may commit after the URL check. Never give another page
+    // the user's saved sites, or interpolate user input into script source.
+    [_view.web callAsyncJavaScript:
+        @"if (location.protocol === 'file:' && location.href === expectedURL && "
+         "typeof window.setFavorites === 'function') window.setFavorites(sites);"
+        arguments:@{@"expectedURL":_startURL.absoluteString, @"sites":FPFavorites()}
+        inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
 }
 
 - (void)reloadAfterSettingsChange {
@@ -261,12 +275,19 @@ decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
 
 #pragma mark - Navigation
 
-// Only a message from the bundled, top-level start page can use the address box.
+// Only a message from the bundled, top-level start page can use these actions.
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
-    if (message.webView == _view.web && message.frameInfo.mainFrame &&
-        [_startURL isEqual:message.webView.URL] && [message.frameInfo.securityOrigin.protocol isEqual:@"file"] &&
-        [message.body isKindOfClass:NSString.class]) {
+    if (_closed || message.webView != _view.web || !message.frameInfo.mainFrame ||
+        ![_startURL isEqual:message.webView.URL] || ![message.frameInfo.securityOrigin.protocol isEqual:@"file"] ||
+        ![message.body isKindOfClass:NSString.class]) return;
+    if ([message.name isEqual:@"openAddress"]) {
         [self navigate:message.body];
+    } else if ([message.name isEqual:@"editFavorites"] && [message.body isEqual:@"edit"]) {
+        // Run the modal editor outside the WebKit message callback.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!self.closed && [self.startURL isEqual:self.view.web.URL])
+                [self.delegate browserRequestedEditFavorites:self];
+        });
     }
 }
 
@@ -343,6 +364,7 @@ decisionHandler:(void (^)(WKNavigationActionPolicy, WKWebpagePreferences *))deci
 
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
     [self updateLocalShortcutHint];
+    [self refreshFavorites];
     if ([_pausePage isEqual:webView.URL]) {
         // Back/forward can revisit several different local pause pages.
         WKBackForwardListItem *item = webView.backForwardList.currentItem;
