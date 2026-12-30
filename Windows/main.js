@@ -407,7 +407,7 @@ async function dispatch(name,value) {
       save();
       break;
     }
-    case 'clash': return setProxy({mode:prefs.proxy.mode==='clash'?'system':'clash'});
+    case 'toggleProxy': return setProxy({...prefs.proxy,mode:prefs.proxy.mode==='system'?'custom':'system'});
     case 'proxy': return setProxy(value);
     default: return;
   }

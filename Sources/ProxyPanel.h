@@ -1,4 +1,4 @@
 #pragma once
 #import "Proxy.h"
 
-FPProxy *FPEditProxy(void);
+FPProxy *FPEditProxy(FPProxy *saved);

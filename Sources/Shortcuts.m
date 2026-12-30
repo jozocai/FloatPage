@@ -37,7 +37,7 @@ static const FPCommand Commands[] = {
     {@"fresh", @"用临时会话打开小红书", @"网页浏览", 0},
     {@"desktop", @"切换到 Mac", @"设备与网络", Cmd | '1'},
     {@"phone", @"切换到 iPhone", @"设备与网络", Cmd | '2'},
-    {@"clash", @"切换 Clash 代理", @"设备与网络", 0}
+    {@"proxy", @"切换 Proxy", @"设备与网络", 0}
 };
 enum { Count = sizeof Commands / sizeof Commands[0] };
 static NSUInteger bindings[Count];
@@ -92,6 +92,8 @@ static void LoadBindings(void) {
     NSDictionary *saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:StorageKey];
     for (NSInteger i = 0; i < Count; ++i) {
         id number = [saved objectForKey:Commands[i].identifier];
+        // Earlier releases stored this action under the old toolbar label.
+        if (!number && [Commands[i].identifier isEqual:@"proxy"]) number = [saved objectForKey:@"clash"];
         NSUInteger val = [number isKindOfClass:NSNumber.class] ? [number unsignedIntegerValue] : Commands[i].initial;
         bindings[i] = val && InvalidReason(val) ? Commands[i].initial : val;
         // Do not let a corrupt preference or a new default dispatch twice.

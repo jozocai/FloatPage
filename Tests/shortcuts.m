@@ -155,6 +155,44 @@ static void checkCustomBindings(FPApplication *app, NSWindow *guide) {
           "reset restores all visible hints");
 }
 
+static void checkProxyControls(FPApplication *app) {
+    NSButton *button = app.browser.view.proxyButton;
+    NSMenu *menu = [NSMenu new];
+    [app addPreferencesTo:menu];
+    NSMenu *network = [menu itemWithTitle:@"网络代理"].submenu;
+    NSMenuItem *toggle = app.shortcutItems[@"proxy"];
+    check([toggle.title isEqual:@"切换 Proxy"] && toggle.action == button.action &&
+          button.action == @selector(toggleProxy:) && button.enabled == FPProxy.supported,
+          "the Proxy menu command and toolbar share a toggle");
+    check([network itemWithTitle:@"编辑地址与端口…"].action == @selector(editProxy:) &&
+          [button.menu itemWithTitle:@"编辑地址与端口…"].action == @selector(editProxy:),
+          "port editor is available through settings and right-click");
+    if (!FPProxy.supported) return;
+    NSMenuItem *saved = [network itemAtIndex:1];
+    check([app validateMenuItem:saved] && saved.state == NSControlStateValueOff &&
+          [saved.title containsString:@"SOCKS5 · 127.0.0.1:19050"] && network.numberOfItems == 4,
+          "one saved endpoint is shown, without a separate preset");
+    NSEvent *key = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
+        modifierFlags:NSEventModifierFlagCommand | NSEventModifierFlagShift
+        timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:app.window.windowNumber
+        context:nil characters:@"K" charactersIgnoringModifiers:@"K" isARepeat:NO keyCode:ANSI_K];
+    check(!FPRecordShortcut(@"proxy", key) && [button.toolTip containsString:@"⇧⌘K"],
+          "a custom Proxy shortcut reaches the toolbar");
+    for (int cycle = 0; cycle < 2; ++cycle) {
+        [button performClick:nil];
+        check(app.proxy.mode != FPProxySystem && app.proxy.socks && app.proxy.port == 19050 &&
+              [app validateMenuItem:toggle] && toggle.state == NSControlStateValueOn,
+              "toolbar restores the custom proxy");
+        sendKey(app.window, ANSI_K, @"k", YES, NO, NSEventTypeKeyDown);
+        sendKey(app.window, ANSI_K, @"k", YES, YES, NSEventTypeKeyDown);
+        sendKey(app.window, ANSI_K, @"k", YES, NO, NSEventTypeKeyUp);
+        check(app.proxy.mode == FPProxySystem && [button.toolTip containsString:@"19050"] &&
+              [app validateMenuItem:toggle] && toggle.state == NSControlStateValueOff,
+              "the keyboard restores system routing once and retains the saved port");
+    }
+    FPResetShortcuts();
+}
+
 static void checkShortcuts(FPApplication *app) {
     check([NSApp isKindOfClass:FPShortcutApplication.class], "production event dispatcher is installed");
     NSEventModifierFlags modifiers = NSEventModifierFlagShift | NSEventModifierFlagCommand;
@@ -195,6 +233,7 @@ static void checkShortcuts(FPApplication *app) {
     checkCustomBindings(app, guide);
     [guide close];
     [app.window makeKeyAndOrderFront:nil];
+    checkProxyControls(app);
     for (int press = 0; press < 2; ++press) {
         sendKey(app.window, ANSI_H, @"h", YES, NO, NSEventTypeKeyDown);
         sendKey(app.window, ANSI_H, @"h", YES, NO, NSEventTypeKeyUp);
@@ -209,8 +248,9 @@ int main(void) {
         if ([NSBundle.mainBundle.bundleIdentifier isEqual:@"app.floatpage.browser"]) return 2;
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         [defaults removeVolatileDomainForName:NSArgumentDomain];
-        [defaults setVolatileDomain:@{@"ProxyMode":@(FPProxySystem), MobileKey:@NO, OpacityKey:@100}
-                            forName:NSArgumentDomain];
+        NSDictionary *fixture = @{@"host":@"127.0.0.1", @"port":@"19050", @"socks":@YES};
+        [defaults setVolatileDomain:@{@"ProxyMode":@(FPProxySystem), @"CustomProxy":fixture,
+                                      MobileKey:@NO, OpacityKey:@100} forName:NSArgumentDomain];
 
         FPResetShortcuts();
         [FPShortcutApplication sharedApplication];

@@ -58,22 +58,30 @@ static NSString *ValidatedHost(NSString *value) {
     return [[self alloc] initWithMode:FPProxySystem host:@"" port:0 socks:NO];
 }
 
-+ (instancetype)clash {
-    return [[self alloc] initWithMode:FPProxyClash host:@"127.0.0.1" port:7897 socks:NO];
++ (instancetype)defaultProxy {
+    return [[self alloc] initWithMode:FPProxyCustom host:@"127.0.0.1" port:7897 socks:NO];
+}
+
++ (instancetype)savedOrDefault {
+    return self.savedCustom ?: self.defaultProxy;
+}
+
++ (BOOL)isValidPort:(NSString *)port {
+    NSString *number = Trim(port);
+    return number.length > 0 && number.length <= 5 &&
+           [number rangeOfString:@"[^0-9]" options:NSRegularExpressionSearch].location == NSNotFound &&
+           number.integerValue >= 1 && number.integerValue <= 65535;
 }
 
 + (instancetype)customHost:(NSString *)host port:(NSString *)port socks:(BOOL)socks {
     NSString *name = ValidatedHost(host);
-    NSString *number = Trim(port);
-    if (!name || !number.length || number.length > 5 ||
-        [number rangeOfString:@"[^0-9]" options:NSRegularExpressionSearch].location != NSNotFound ||
-        number.integerValue < 1 || number.integerValue > 65535) return nil;
-    return [[self alloc] initWithMode:FPProxyCustom host:name port:number.integerValue socks:socks];
+    if (!name || ![self isValidPort:port]) return nil;
+    return [[self alloc] initWithMode:FPProxyCustom host:name port:Trim(port).integerValue socks:socks];
 }
 
 - (NSString *)displayName {
     if (_mode == FPProxySystem) return @"跟随系统";
-    NSString *label = _mode == FPProxyClash ? @"Clash" : (_socks ? @"SOCKS5" : @"HTTP CONNECT");
+    NSString *label = _socks ? @"SOCKS5" : @"HTTP CONNECT";
     NSString *name = [_host containsString:@":"] ? [NSString stringWithFormat:@"[%@]", _host] : _host;
     return [NSString stringWithFormat:@"%@ · %@:%ld", label, name, (long)_port];
 }
@@ -87,7 +95,8 @@ static NSString *ValidatedHost(NSString *value) {
 
 + (instancetype)current {
     id mode = [NSUserDefaults.standardUserDefaults objectForKey:ModeKey];
-    if ([mode isEqual:@(FPProxyClash)]) return self.clash;
+    // Honor a running local preset on upgrade without overwriting a saved custom endpoint.
+    if ([mode isEqual:@1]) return self.defaultProxy;
     if ([mode isEqual:@(FPProxyCustom)]) return self.savedCustom ?: self.system;
     return self.system;
 }
@@ -110,7 +119,7 @@ static NSString *ValidatedHost(NSString *value) {
             store.proxyConfigurations = nil;
             return YES;
         }
-        if ((_mode != FPProxyClash && _mode != FPProxyCustom) ||
+        if (_mode != FPProxyCustom ||
             !ValidatedHost(_host) || _port < 1 || _port > 65535) return NO;
         nw_endpoint_t endpoint = nw_endpoint_create_host(_host.UTF8String, @(_port).stringValue.UTF8String);
         if (!endpoint) return NO;

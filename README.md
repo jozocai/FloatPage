@@ -6,10 +6,10 @@
 
 ## 下载与安装
 
-| 系统 | 下载浮页 2.5 | 安装方法 |
+| 系统 | 下载浮页 2.5.1 | 安装方法 |
 | --- | --- | --- |
-| Windows 10 / 11（x64） | **[下载 Windows 版](https://github.com/jozocai/FloatPage/releases/download/v2.5.0/FloatPage-2.5-Windows-x64.zip)** | 解压整个文件夹，双击里面的 `FloatPage.exe` |
-| macOS 12 及以上（Intel / Apple 芯片） | **[下载 Mac 通用版](https://github.com/jozocai/FloatPage/releases/download/v2.5.0/FloatPage-2.5-macOS.zip)** | 解压后将 `FloatPage.app` 拖进“应用程序” |
+| Windows 10 / 11（x64） | **[下载 Windows 版](https://github.com/jozocai/FloatPage/releases/download/v2.5.1/FloatPage-2.5.1-Windows-x64.zip)** | 解压整个文件夹，双击里面的 `FloatPage.exe` |
+| macOS 12 及以上（Intel / Apple 芯片） | **[下载 Mac 通用版](https://github.com/jozocai/FloatPage/releases/download/v2.5.1/FloatPage-2.5.1-macOS.zip)** | 解压后将 `FloatPage.app` 拖进“应用程序” |
 
 更新前请先退出旧版。Windows 版未签名，Mac 版采用临时签名、未经 Apple 公证，系统可能会提示确认来源。
 
@@ -24,7 +24,7 @@
 - **多标签页**　点击顶部的 ＋ 新建标签，每个标签可以独立切换电脑或 iPhone 网页模式。
 - **自定义首页**　点首页的“编辑常用网站”，即可修改五个入口的名称和网址。
 - **深浅外观**　点底栏的「… → 外观」，可选择浅色、深色或跟随系统。
-- **网络代理**　点底栏的 Clash 使用 `127.0.0.1:7897`，再点一次恢复跟随系统。也可在「… → 网络代理」里自定义。Mac 版单独设置代理需要 macOS 14 或更新版本。
+- **网络代理**　点底栏 **Proxy** 开关代理，右键点击可改地址和端口。默认使用 `127.0.0.1:7897`，保存后会记住你的设置。Mac 版单独设置代理需要 macOS 14 或更新版本。
 
 ## 自定义快捷键
 

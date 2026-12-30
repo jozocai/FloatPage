@@ -11,9 +11,6 @@ static unsigned checks, failures;
 } while (0)
 
 static void validateEndpoints(void) {
-    FPProxy *preset = FPProxy.clash;
-    CHECK(preset.mode == FPProxyClash && !preset.socks);
-    CHECK([preset.host isEqual:@"127.0.0.1"] && preset.port == 7897);
     FPProxy *v6 = [FPProxy customHost:@" [::1] " port:@" 1080\n" socks:YES];
     CHECK(v6.mode == FPProxyCustom && v6.socks && [v6.host isEqual:@"::1"]);
     CHECK([v6.displayName containsString:@"[::1]:1080"]);
@@ -29,7 +26,9 @@ static void validateEndpoints(void) {
                              [@"a" stringByPaddingToLength:64 withString:@"b" startingAtIndex:0]]) {
         CHECK(![FPProxy customHost:host port:@"7897" socks:NO]);
     }
-    for (NSString *port in @[@"", @"0", @"65536", @"-1", @"+1", @"80foo", @"80.1", @"8 0", @"４４３"]) {
+    for (NSString *port in @[@"", @"0", @"65536", @"100000", @"-1", @"+1", @"80foo", @"80.1",
+                             @"8 0", @"80\0foo", @"４４３"]) {
+        CHECK(![FPProxy isValidPort:port]);
         CHECK(![FPProxy customHost:@"localhost" port:port socks:NO]);
     }
 }
@@ -41,21 +40,39 @@ static void validatePersistence(void) {
     @try {
         for (NSString *key in keys) [defaults removeObjectForKey:key];
         CHECK(FPProxy.current.mode == FPProxySystem && !FPProxy.savedCustom);
+        FPProxy *preset = FPProxy.savedOrDefault;
+        CHECK(preset.mode == FPProxyCustom && !preset.socks);
+        CHECK([preset.displayName isEqual:@"HTTP CONNECT · 127.0.0.1:7897"]);
+        [preset save];
+        CHECK(FPProxy.current.port == 7897);
         [[FPProxy customHost:@"proxy.local" port:@"1080" socks:YES] save];
         FPProxy *loaded = FPProxy.current;
         CHECK(loaded.mode == FPProxyCustom && loaded.socks && loaded.port == 1080);
         CHECK([loaded.host isEqual:@"proxy.local"]);
-        [FPProxy.clash save];
-        CHECK(FPProxy.current.mode == FPProxyClash && FPProxy.savedCustom.socks);
+        // Before 2.5.1, mode 1 was an active local preset independent of the saved endpoint.
+        [defaults setInteger:1 forKey:@"ProxyMode"];
+        CHECK([FPProxy.current.displayName isEqual:preset.displayName] && FPProxy.savedCustom.socks);
         [FPProxy.system save];
         CHECK(FPProxy.current.mode == FPProxySystem && FPProxy.savedCustom.port == 1080);
-        [defaults setInteger:FPProxyCustom forKey:@"ProxyMode"];
+        for (int i = 0; i < 2; ++i) {
+            [FPProxy.savedOrDefault save];
+            CHECK([FPProxy.current.displayName isEqual:@"SOCKS5 · proxy.local:1080"]);
+            [FPProxy.system save];
+            CHECK(FPProxy.current.mode == FPProxySystem);
+        }
+        [[FPProxy customHost:@"127.0.0.1" port:@"18080" socks:NO] save];
+        [FPProxy.system save];
+        CHECK([FPProxy.savedOrDefault.displayName isEqual:@"HTTP CONNECT · 127.0.0.1:18080"]);
+        [FPProxy.savedOrDefault save];
+        CHECK(FPProxy.current.port == 18080 && !FPProxy.current.socks);
+        CHECK([defaults integerForKey:@"ProxyMode"] == 2);
         for (id bad in @[@"not a dictionary", @{}, @{@"host":@7, @"port":@"80", @"socks":@0},
                          @{@"host":@"localhost", @"port":@[], @"socks":@1},
                          @{@"host":@"localhost", @"port":@"80", @"socks":@"yes"},
                          @{@"host":@"localhost", @"port":@"-1", @"socks":@1}]) {
             [defaults setObject:bad forKey:@"CustomProxy"];
             CHECK(!FPProxy.savedCustom && FPProxy.current.mode == FPProxySystem);
+            CHECK([FPProxy.savedOrDefault.displayName isEqual:preset.displayName]);
         }
         [defaults setObject:@[@"unexpected"] forKey:@"ProxyMode"];
         CHECK(FPProxy.current.mode == FPProxySystem);
@@ -78,7 +95,8 @@ static void validatePersistence(void) {
 static void validateStore(void) {
     TestStore *store = [TestStore new];
     CHECK([FPProxy.system applyToStore:(id)store]);
-    for (FPProxy *mode in @[FPProxy.clash, [FPProxy customHost:@"::1" port:@"9050" socks:YES]]) {
+    for (FPProxy *mode in @[[FPProxy customHost:@"127.0.0.1" port:@"18080" socks:NO],
+                            [FPProxy customHost:@"::1" port:@"9050" socks:YES]]) {
         CHECK([mode applyToStore:(id)store] == FPProxy.supported);
         if (FPProxy.supported) {
             CHECK(store.proxyConfigurations.count == 1);

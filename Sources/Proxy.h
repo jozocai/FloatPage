@@ -4,7 +4,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, FPProxyMode) {
-    FPProxySystem, FPProxyClash, FPProxyCustom
+    FPProxySystem = 0, FPProxyCustom = 2  // 1 was the fixed local preset in older versions.
 };
 
 @interface FPProxy : NSObject
@@ -15,7 +15,8 @@ typedef NS_ENUM(NSInteger, FPProxyMode) {
 @property(nonatomic, readonly, copy) NSString *displayName;
 + (BOOL)supported;
 + (instancetype)system;
-+ (instancetype)clash;
++ (instancetype)savedOrDefault;
++ (BOOL)isValidPort:(NSString *)port;
 + (nullable instancetype)customHost:(NSString *)host port:(NSString *)port socks:(BOOL)socks;
 + (instancetype)current;
 + (nullable instancetype)savedCustom;

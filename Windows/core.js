@@ -30,7 +30,7 @@ const groups = {
   ],
   '设备与网络': [
     ['desktop', '切换到电脑模式', 'Ctrl+1'], ['phone', '切换到 iPhone', 'Ctrl+2'],
-    ['clash', '切换 Clash 代理', '']
+    ['toggleProxy', '切换 Proxy', '']
   ]
 };
 const commands = Object.entries(groups).flatMap(([group, items]) =>
@@ -95,7 +95,7 @@ function favorites(list) {
 
 const baseProxy={mode:'system',type:'http',host:'127.0.0.1',port:7897};
 function proxySettings(p, prior=baseProxy) {
-  if (!p || !['system','clash','custom'].includes(p.mode)) throw new Error('代理类型无效。');
+  if (!p || !['system','custom'].includes(p.mode)) throw new Error('代理类型无效。');
   if (p.mode!=='custom') return {...prior, mode:p.mode};
   const port=Number(p.port);
   const host=typeof p.host==='string' ? p.host.trim().toLowerCase() : '';
@@ -110,7 +110,7 @@ function proxySettings(p, prior=baseProxy) {
 }
 function proxyConfig(proxy) {
   if (proxy.mode==='system') return {mode:'system'};
-  const {type,host,port} = proxy.mode==='clash' ? baseProxy : proxy;
+  const {type,host,port} = proxy;
   return {mode:'fixed_servers',proxyRules:type+'://'+host+':'+port};
 }
 function settings(data={}) {
@@ -118,11 +118,15 @@ function settings(data={}) {
   try { sites=favorites(data?.favorites); } catch {}
   try {
     const saved=proxySettings({...data.proxy,mode:'custom'});
-    proxy=proxySettings(data.proxy,saved);
+    // A 2.5.0 fixed preset remains on its original local endpoint after upgrading.
+    proxy=data.proxy.mode==='clash' ? {...baseProxy,mode:'custom'} : proxySettings(data.proxy,saved);
   } catch {}
+  const keys=data?.keys;
+  const savedKeys=keys && Object.hasOwn(keys,'clash') && !Object.hasOwn(keys,'toggleProxy') ?
+    {...keys,toggleProxy:keys.clash} : keys;
   return {theme:['system','dark','light'].includes(data?.theme) ? data.theme : 'system',
     opacity:Number.isInteger(data?.opacity)&&data.opacity>=20&&data.opacity<=100?data.opacity:100,
-    mobile:data?.mobile===true, favorites:sites,proxy,commands:shortcuts(data?.keys)};
+    mobile:data?.mobile===true, favorites:sites,proxy,commands:shortcuts(savedKeys)};
 }
 class RedirectGuard {
   constructor() { this.reset(); }

@@ -66,7 +66,7 @@
       <button id="desktop">Windows</button>
       <button id="phone">iPhone</button>
     </div>
-    <button data-action="clash" title="开启 Clash 代理">Clash</button>
+    <button data-action="toggleProxy" title="Proxy · 右键修改端口">Proxy</button>
     <button data-action="borderless" data-icon="frame" title="进入无边框模式"></button>
     <div class="spacer"></div>
     <label for="opacity" data-icon="half" title="不透明度"></label>
@@ -108,16 +108,11 @@
           <div id="sites"></div>
         </form>
         <form id="proxy" class="panel" autocomplete="off" hidden>
-          <div class="segments" role="group" aria-label="网络代理">
-            <button type="button" data-mode="system">跟随系统</button>
-            <button type="button" data-mode="clash">Clash</button>
-            <button type="button" data-mode="custom">自定义</button>
-          </div>
-          <p id="proxyHelp"></p>
+          <p id="proxyHelp">修改端口后点“保存并使用”。再点底栏 Proxy 可关闭代理并跟随系统。</p>
           <div id="endpoint">
             <label>协议<select id="protocol"><option value="http">HTTP</option><option value="socks5">SOCKS5</option></select></label>
             <label>服务器<input id="host" placeholder="127.0.0.1" spellcheck="false" maxlength="254"></label>
-            <label>端口<input id="port" inputmode="numeric" placeholder="7897" maxlength="5"></label>
+            <label>端口<input id="port" inputmode="numeric" placeholder="7897" maxlength="10"></label>
           </div>
         </form>
         <div id="guide" class="panel" hidden>

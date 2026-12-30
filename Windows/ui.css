@@ -61,7 +61,7 @@ input::placeholder {color:var(--muted)}
 .segments button[aria-pressed=true] {background:var(--panel);box-shadow:0 1px 3px #091e271c;color:var(--accent);font-weight:600}
 #controls .segments button {width:69px;padding:0}
 #controls .segments #phone {width:54px}
-#controls [data-action=clash] {font-weight:600;width:46px}
+#controls [data-action=toggleProxy] {font-weight:600;width:46px}
 #controls label {color:var(--muted)}
 #controls label svg {width:16px}
 #opacity {flex:0 1 86px;min-width:46px;height:17px;cursor:pointer;accent-color:var(--accent)}
@@ -93,7 +93,6 @@ h2 {font-size:12px;color:var(--accent);margin:13px 4px 4px;font-weight:600}
 small,p,.columns {color:var(--muted);font-size:12px}
 p {margin:0;line-height:1.7}
 hr {border:none;border-top:1px solid var(--line);margin:5px 9px}
-#proxy .segments button {flex:1;height:29px}
 #proxyHelp {margin:12px 0 4px}
 #endpoint {display:grid;grid-template-columns:90px minmax(0,1fr) 72px;gap:8px;margin-top:14px}
 #endpoint label {font-size:12px;color:var(--muted)}
@@ -124,7 +123,7 @@ hr {border:none;border-top:1px solid var(--line);margin:5px 9px}
   #controls {padding:0 5px;gap:2px;font-size:11px}
   #controls .segments button {width:60px}
   #controls .segments #phone {width:46px}
-  #controls [data-action=clash] {width:40px}
+  #controls [data-action=toggleProxy] {width:40px}
   #controls label {display:none}
   #opacity {flex-basis:61px}
   #controls button[data-icon] {width:27px}

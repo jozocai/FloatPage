@@ -10,7 +10,6 @@ const panels = {
   proxy: ['网络代理', 'network']
 };
 let state;
-let proxyMode;
 let noticeTimer;
 let confirmingReset = false;
 let restoreFocus;
@@ -100,16 +99,17 @@ function showSites(list) {
     return row;
   }));
 }
-function selectMode(mode) {
-  proxyMode = mode;
-  for (const node of all('[data-mode]')) pressed(node, node.dataset.mode === mode);
-  $('endpoint').hidden = mode !== 'custom';
-  $('proxyHelp').textContent = {
-    system: '浮页将使用 Windows 系统的网络代理设置。',
-    clash: '通过本机 127.0.0.1:7897 连接。请先运行 Clash 并确认端口。',
-    custom: '请输入代理服务器的主机名或 IP 地址，无需填写协议前缀。'
-  }[mode];
+function fillEndpoint(proxy) {
+  $('host').value = proxy.host;
+  $('port').value = proxy.port;
+  $('protocol').value = proxy.type;
+  $('port').focus();
+  $('port').select();
 }
+control('toggleProxy').oncontextmenu = event => {
+  event.preventDefault();
+  uiBridge.action('panel','proxy');
+};
 
 function populateGuide() {
   $('commands').replaceChildren();
@@ -151,18 +151,13 @@ function openPanel(panel) {
   $('panelIcon').replaceChildren(icon(panels[panel][1]));
   $('scroll').scrollTop = 0;
   $('actions').hidden = panel === 'menu' || panel === 'tabs';
-  $('reset').hidden = panel === 'proxy';
-  $('save').textContent = panel === 'proxy' ? '应用' : '保存';
+  $('reset').hidden = false;
+  $('save').textContent = panel === 'proxy' ? '保存并使用' : '保存';
   confirmReset(false);
   if (panel === 'favorites') showSites(state.favorites);
-  if (panel === 'proxy') {
-    $('host').value = state.proxy.host;
-    $('port').value = state.proxy.port;
-    $('protocol').value = state.proxy.type;
-    selectMode(state.proxy.mode);
-  }
   if (panel === 'guide') populateGuide();
-  $('overlay').querySelector('header button').focus({preventScroll:true});
+  if (panel === 'proxy') fillEndpoint(state.proxy);
+  else $('overlay').querySelector('header button').focus({preventScroll:true});
 }
 
 function render(next) {
@@ -213,9 +208,11 @@ function render(next) {
   hint($('desktop'), '切换到 Windows 桌面模式', key('desktop'));
   pressed(control('stealth'), stealth);
   hint(control('stealth'), stealth ? '退出置顶隐身' : '置顶并在鼠标移出时隐藏', key('stealth'));
-  const clash = proxy.mode === 'clash';
-  pressed(control('clash'), clash);
-  hint(control('clash'), clash ? '关闭 Clash 并跟随系统' : '开启 Clash 代理', key('clash'));
+  const enabled = proxy.mode !== 'system';
+  const destination = proxy.type.toUpperCase() + ' ' + proxy.host + ':' + proxy.port;
+  pressed(control('toggleProxy'), enabled);
+  hint(control('toggleProxy'), (enabled ? '关闭 Proxy，恢复跟随系统' : '开启 Proxy') +
+      ' · ' + destination + ' · 右键修改端口', key('toggleProxy'));
   hint(control('borderless'), '进入无边框模式', key('borderless'));
   hint($('handle').querySelector('button'), '退出无边框模式', key('borderless'));
   if (!$('opacity').matches(':active')) {
@@ -230,7 +227,7 @@ function render(next) {
   }
   if (panel === 'menu') {
     for (const button of all('[data-theme]')) pressed(button, button.dataset.theme === state.theme);
-    $('proxyName').textContent = clash ? 'Clash' : proxy.mode === 'system' ? '跟随系统' : proxy.type.toUpperCase();
+    $('proxyName').textContent = enabled ? proxy.type.toUpperCase() + ' · ' + proxy.port : '跟随系统';
     for (const id of ['external','guide','fresh']) $(id+'Key').textContent = key(id);
     control('external').disabled = !state.url;
   }
@@ -243,7 +240,7 @@ function render(next) {
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button || button.disabled || !state) return;
-  const {action, panel, theme, mode, record} = button.dataset;
+  const {action, panel, theme, record} = button.dataset;
   if (confirmingReset && button !== $('reset')) {
     confirmReset(false);
     if (button === $('cancel')) return;
@@ -251,11 +248,11 @@ document.addEventListener('click', event => {
   if (action) uiBridge.action(action);
   else if (panel !== undefined) uiBridge.action('panel', panel);
   else if (theme) uiBridge.action('theme', theme);
-  else if (mode) selectMode(mode);
   else if (record) uiBridge.action('record', state.recording === record ? '' : record);
   else if (button === $('phone') || button === $('desktop')) uiBridge.action('mobile', button === $('phone'));
   else if (button === $('reset')) {
     if (state.panel === 'favorites') showSites(state.defaults);
+    else if (state.panel === 'proxy') fillEndpoint({type:'http',host:'127.0.0.1',port:7897});
     else if (!confirmingReset) confirmReset(true);
     else {
       confirmReset(false);
@@ -276,8 +273,8 @@ $('proxy').onsubmit = event => {
   event.preventDefault();
   const port = $('port').value.trim();
   uiBridge.action('proxy', {
-    mode:proxyMode, type:$('protocol').value, host:$('host').value,
-    port:/^\d+$/.test(port) ? Number(port) : 0
+    mode:'custom', type:$('protocol').value, host:$('host').value,
+    port
   });
 };
 $('navigation').onsubmit = event => {

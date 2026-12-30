@@ -76,6 +76,7 @@ static void SetToggle(NSButton *button, BOOL on, NSString *image, NSString *tip)
 @property(nonatomic, strong) NSTextField *percent;
 @property(nonatomic, strong) NSTextField *notice;
 @property(nonatomic, strong) NSTimer *noticeTimer;
+@property(nonatomic, copy) NSString *proxyEndpoint;
 @property(nonatomic) CGFloat progress;
 @end
 
@@ -114,10 +115,10 @@ static void SetToggle(NSButton *button, BOOL on, NSString *image, NSString *tip)
     _device.selectedSegmentBezelColor = Accent();
     _device.selectedSegment = 0;
     _device.accessibilityLabel = @"浏览设备";
-    _clashButton = Button(nil, @"Clash 代理");
-    _clashButton.bezelStyle = NSBezelStyleSmallSquare;
-    _clashButton.title = @"Clash";
-    _clashButton.font = [NSFont systemFontOfSize:11.5 weight:NSFontWeightSemibold];
+    _proxyButton = Button(nil, @"Proxy");
+    _proxyButton.bezelStyle = NSBezelStyleSmallSquare;
+    _proxyButton.title = @"Proxy";
+    _proxyButton.font = [NSFont systemFontOfSize:11.5 weight:NSFontWeightSemibold];
     _borderlessButton = Button(@"rectangle.dashed", nil);
     _moreButton = Button(@"ellipsis.circle", @"更多设置");
     _opacityIcon = [NSImageView imageViewWithImage:Symbol(@"circle.lefthalf.filled", @"不透明度")];
@@ -141,7 +142,7 @@ static void SetToggle(NSButton *button, BOOL on, NSString *image, NSString *tip)
     _notice.maximumNumberOfLines = 2;
     _notice.hidden = YES;
     _controls = @[_backButton, _forwardButton, _reloadButton, _address, _homeButton,
-                  _stealthButton, _device, _clashButton, _borderlessButton,
+                  _stealthButton, _device, _proxyButton, _borderlessButton,
                   _opacityIcon, _slider, _percent, _moreButton];
     [self addSubview:_web];
     for (NSView *v in _controls) [self addSubview:v];
@@ -186,8 +187,8 @@ static void SetToggle(NSButton *button, BOOL on, NSString *image, NSString *tip)
     CGFloat icon = 28 + floor(2 * room);
     _stealthButton.frame = NSMakeRect(inset, y + 7, icon, 30);
     _device.frame = NSMakeRect(NSMaxX(_stealthButton.frame) + gap, y + 10, 98 + floor(14 * room), 24);
-    _clashButton.frame = NSMakeRect(NSMaxX(_device.frame) + gap, y + 8, 44 + floor(6 * room), 28);
-    _borderlessButton.frame = NSMakeRect(NSMaxX(_clashButton.frame) + gap, y + 7, icon, 30);
+    _proxyButton.frame = NSMakeRect(NSMaxX(_device.frame) + gap, y + 8, 44 + floor(6 * room), 28);
+    _borderlessButton.frame = NSMakeRect(NSMaxX(_proxyButton.frame) + gap, y + 7, icon, 30);
 
     _moreButton.frame = NSMakeRect(w - inset - icon, y + 7, icon, 30);
     _percent.frame = NSMakeRect(NSMinX(_moreButton.frame) - gap - 36, y + 14, 36, 16);
@@ -227,7 +228,8 @@ static void SetToggle(NSButton *button, BOOL on, NSString *image, NSString *tip)
     [_device setToolTip:FPKeyHint(@"使用 Mac 桌面模式", @"desktop") forSegment:0];
     [_device setToolTip:FPKeyHint(@"使用 iPhone 模式", @"phone") forSegment:1];
     [self updateStealthButton:((FPToolButton *)_stealthButton).active];
-    [self updateClash:((FPToolButton *)_clashButton).active supported:_clashButton.enabled];
+    if (_proxyEndpoint) [self updateProxy:((FPToolButton *)_proxyButton).active
+                               supported:_proxyButton.enabled endpoint:_proxyEndpoint];
     [self updateNavigation];
 }
 
@@ -238,11 +240,14 @@ static void SetToggle(NSButton *button, BOOL on, NSString *image, NSString *tip)
                            mobile ? @"iPhone" : @"Mac", proxyName];
 }
 
-- (void)updateClash:(BOOL)enabled supported:(BOOL)supported {
-    _clashButton.enabled = supported;
-    NSString *tip = enabled ? @"Clash 代理已开启，点击关闭并跟随系统" : @"Clash 代理已关闭，点击开启";
-    tip = supported ? FPKeyHint(tip, @"clash") : @"Clash 代理需要 macOS 14 或更高版本";
-    SetToggle(_clashButton, supported && enabled, nil, tip);
+- (void)updateProxy:(BOOL)enabled supported:(BOOL)supported endpoint:(NSString *)endpoint {
+    _proxyEndpoint = [endpoint copy];
+    _proxyButton.enabled = supported;
+    NSString *action = enabled ? @"Proxy 已开启，点击恢复跟随系统" : @"Proxy 已关闭，点击开启";
+    NSString *tip = supported ? [NSString stringWithFormat:@"%@\n%@\n右键编辑地址与端口",
+                                 FPKeyHint(action, @"proxy"), endpoint]
+                              : @"Proxy 需要 macOS 14 或更高版本";
+    SetToggle(_proxyButton, supported && enabled, nil, tip);
 }
 
 - (void)updateOpacity:(NSInteger)opacity {

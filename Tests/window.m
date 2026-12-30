@@ -63,7 +63,7 @@ static void checkTabs(FPWindowContent *root, NSString *title, NSInteger index) {
 
 static void checkToolbar(FPWindowContent *root, FPBrowserView *view, BOOL hidden) {
     NSArray<NSControl *> *buttons = @[view.stealthButton, view.device,
-        view.clashButton, view.borderlessButton, view.slider, view.moreButton];
+        view.proxyButton, view.borderlessButton, view.slider, view.moreButton];
     for (NSControl *control in buttons) {
         check(control.superview == view && control.hidden == hidden, "bottom control follows borderless state");
     }
@@ -124,21 +124,24 @@ static void checkToolbarState(FPBrowserView *view) {
           [view.reloadButton.toolTip isEqual:FPKeyHint(@"重新载入", @"reload")],
           "navigation hints follow the keyboard settings");
     [view updateStealth:NO mobile:NO proxyName:@"跟随系统"];
-    [view updateClash:NO supported:NO];
+    NSString *endpoint = @"SOCKS5 · 127.0.0.1:9050";
+    [view updateProxy:NO supported:NO endpoint:endpoint];
     check(view.device.selectedSegment == 0, "Mac mode selected");
-    check(!view.clashButton.enabled && [view.clashButton.toolTip containsString:@"macOS 14"],
+    check(!view.proxyButton.enabled && [view.proxyButton.toolTip containsString:@"macOS 14"],
           "unsupported proxy control is disabled with a system requirement");
-    [view updateClash:NO supported:YES];
-    check(view.clashButton.enabled && [view.clashButton.title isEqual:@"Clash"] &&
-          [view.clashButton.toolTip containsString:@"已关闭"], "supported Clash toggle is off");
-    NSColor *offTint = view.clashButton.contentTintColor;
-    [view updateStealth:YES mobile:YES proxyName:@"Clash"];
-    [view updateClash:YES supported:YES];
+    [view updateProxy:NO supported:YES endpoint:endpoint];
+    check(view.proxyButton.enabled && [view.proxyButton.title isEqual:@"Proxy"] &&
+          [view.proxyButton.toolTip containsString:@"已关闭"] && [view.proxyButton.toolTip containsString:endpoint],
+          "disabled Proxy remembers which endpoint will be enabled");
+    NSColor *offTint = view.proxyButton.contentTintColor;
+    [view updateStealth:YES mobile:YES proxyName:endpoint];
+    [view updateProxy:YES supported:YES endpoint:endpoint];
     [view refreshShortcutHints];
-    check(view.device.selectedSegment == 1 && [view.moreButton.toolTip containsString:@"Clash"],
+    check(view.device.selectedSegment == 1 && [view.moreButton.toolTip containsString:endpoint],
           "iPhone selection and proxy summary reflect the current settings");
-    check([view.clashButton.toolTip isEqual:FPKeyHint(@"Clash 代理已开启，点击关闭并跟随系统", @"clash")] &&
-          ![view.clashButton.contentTintColor isEqual:offTint], "Clash on state has a distinct tint and tooltip");
+    check([view.proxyButton.toolTip hasPrefix:FPKeyHint(@"Proxy 已开启，点击恢复跟随系统", @"proxy")] &&
+          [view.proxyButton.toolTip containsString:endpoint] && ![view.proxyButton.contentTintColor isEqual:offTint],
+          "Proxy on state has a distinct tint and tooltip after shortcut refresh");
     for (NSNumber *percent in @[@(FPMinOpacity), @73, @100]) {
         [view updateOpacity:percent.integerValue];
         check(view.slider.integerValue == percent.integerValue &&
@@ -228,8 +231,8 @@ int main(void) {
             checkLayout(root, second, NO, titles.lastObject, 11);
         }
         [second updateStealth:NO mobile:NO proxyName:@"跟随系统"];
-        [second updateClash:NO supported:YES];
-        check(second.device.selectedSegment == 0 && [second.clashButton.toolTip containsString:@"已关闭"],
+        [second updateProxy:NO supported:YES endpoint:@"HTTP CONNECT · 127.0.0.1:7897"];
+        check(second.device.selectedSegment == 0 && [second.proxyButton.toolTip containsString:@"已关闭"],
               "desktop selection and proxy state restored");
         [window setContentSize:NSMakeSize(760, 540)];
         checkLayout(root, second, NO, titles.lastObject, 11);

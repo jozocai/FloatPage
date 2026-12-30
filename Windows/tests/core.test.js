@@ -30,12 +30,14 @@ test('favorite changes are atomic and persist as plain text',()=>{
 });
 test('proxy modes preserve custom settings, including IPv6',()=>{
   const custom=core.proxySettings({mode:'custom',type:'socks5',host:'::1',port:'1080'});
-  const clash=core.proxySettings({mode:'clash'},custom);
-  const system=core.proxySettings({mode:'system'},clash);
+  const preset=core.settings({proxy:{...custom,mode:'clash'}}).proxy;
+  const system=core.proxySettings({mode:'system'},custom);
   assert.equal(core.proxyConfig(custom).proxyRules,'socks5://[::1]:1080');
-  assert.equal(core.proxyConfig(clash).proxyRules,'http://127.0.0.1:7897');
+  assert.equal(core.proxyConfig(preset).proxyRules,'http://127.0.0.1:7897');
   assert.deepEqual(core.proxyConfig(system),{mode:'system'});
   assert.deepEqual(core.settings({proxy:system}).proxy,system);
+  assert.deepEqual(core.proxySettings({...system,mode:'custom'}),custom);
+  assert.equal(core.settings({keys:{clash:'Ctrl+Shift+P'}}).commands.find(c=>c.id==='toggleProxy').key,'Ctrl+Shift+P');
   for(const host of ['name@host.com','http://host','127.0.0.1;direct://','-bad.test','999.0.0.1',' '])
     assert.throws(()=>core.proxySettings({...custom,host}));
   for(const port of [0,65536,'8.2','abc',-1]) assert.throws(()=>core.proxySettings({...custom,port}));

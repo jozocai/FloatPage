@@ -37,6 +37,14 @@ int main(int argc, const char **argv) {
         NSEvent *custom = Key(cmd | opt, @"k", 0x28);
         NSEvent *second = Key(ctrl | shift, @"\t", 48);
         if (!read) {
+            // Check an upgrade from the previous action identifier, then a normal save.
+            NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+            [defaults setObject:@{@"clash":@(cmd | opt | 'k')} forKey:@"KeyboardBindingsV1"];
+            assert([FPShortcutForEvent(custom) isEqual:@"proxy"]);
+            assert([FPShortcutTitle(@"proxy") isEqual:@"切换 Proxy"]);
+            FPClearShortcut(@"prevAlt");
+            NSDictionary *updated = [defaults dictionaryForKey:@"KeyboardBindingsV1"];
+            assert([updated objectForKey:@"proxy"] && ![updated objectForKey:@"clash"]);
             FPResetShortcuts();
             assert(FPShortcutIDs().count == 21);
             NSMutableSet *names = [NSMutableSet set];
@@ -63,14 +71,14 @@ int main(int argc, const char **argv) {
             assert([FPKeyLabel(@"stealth") isEqual:@"⇧⌘H"]);
             assert(!FPRecordShortcut(@"borderless", custom));
             assert(!FPShortcutForEvent(original));
-            assert(!FPRecordShortcut(@"clash", original));
+            assert(!FPRecordShortcut(@"proxy", original));
             assert(FPRecordShortcut(@"prevAlt", custom).length);
             FPClearShortcut(@"prevAlt");
             assert(!FPRecordShortcut(@"fresh", Key(opt | shift, @"?", 44)));
             assert(!FPRecordShortcut(@"reveal", Key(cmd|opt, @"\uf702", 123)));
         }
         assert([FPKeyLabel(@"borderless") isEqual:@"⌥⌘K"]);
-        assert([FPShortcutForEvent(original) isEqual:@"clash"]);
+        assert([FPShortcutForEvent(original) isEqual:@"proxy"]);
         assert([FPShortcutForEvent(custom) isEqual:@"borderless"]);
         assert([FPKeyLabel(@"fresh") isEqual:@"⌥⇧/"]);
         assert([FPKeyLabel(@"reveal") isEqual:@"⌥⌘←"]);
@@ -81,7 +89,7 @@ int main(int argc, const char **argv) {
             assert([FPShortcutForEvent(original) isEqual:@"borderless"]);
             assert([FPShortcutForEvent(second) isEqual:@"prevAlt"]);
             assert(!FPShortcutForEvent(custom));
-            assert(!FPKeyLabel(@"clash").length);
+            assert(!FPKeyLabel(@"proxy").length);
         }
         [NSUserDefaults.standardUserDefaults synchronize];
         puts(read ? "Shortcut restart and reset passed" : "Shortcut defaults, conflicts, recording and clearing passed");
