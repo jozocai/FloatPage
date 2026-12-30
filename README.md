@@ -1,6 +1,15 @@
 # 浮页 2.3 · FloatPage
 
-Apple 芯片 Mac 专用的小窗浏览器，使用系统自带的 WebKit。运行需要 macOS 12 或更高版本。单独为浮页指定 Clash 或自定义代理需要 macOS 14 或更新版本。
+浮页是为 Apple 芯片 Mac 设计的小窗浏览器，使用系统自带的 WebKit。开启置顶隐身后，鼠标移出窗口，网页就会隐藏。移回原处，网页重新出现。
+
+**[下载浮页 2.3 · Apple 芯片版](https://github.com/jozocai/FloatPage/releases/download/v2.3.0/FloatPage-2.3-AppleSilicon.zip)**　[版本说明与校验值](https://github.com/jozocai/FloatPage/releases/tag/v2.3.0)　[自定义快捷键](#自定义快捷键)
+
+运行需要 macOS 12 或更高版本。单独为浮页指定 Clash 或自定义代理需要 macOS 14 或更新版本。
+
+<p align="center">
+  <img src="Docs/start-light.png" alt="浮页浅色开始页" width="46%">
+  <img src="Docs/start-dark.png" alt="浮页深色开始页" width="46%">
+</p>
 
 ## 安装与升级
 
@@ -105,7 +114,7 @@ macOS 12 和 13 使用系统网络设置，无法在应用内单独指定代理�
 
 ## 在 Mac 上自行构建
 
-解压 `FloatPage-2.3-source.zip`，进入包含 `build.command` 的目录。使用带 macOS 14 或更新 SDK 的 Apple 命令行开发工具或 Xcode。如果还没有开发工具，可先在终端运行 `xcode-select --install`。
+克隆仓库或解压 [FloatPage-2.3-source.zip](https://github.com/jozocai/FloatPage/releases/download/v2.3.0/FloatPage-2.3-source.zip)，进入包含 `build.command` 的目录。使用带 macOS 14 或更新 SDK 的 Apple 命令行开发工具或 Xcode。如果还没有开发工具，可先在终端运行 `xcode-select --install`。
 
 ```sh
 bash build.command
