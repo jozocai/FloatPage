@@ -101,8 +101,16 @@ async function run() {
   await click('[data-action=home]');
   await until(()=>content('!!document.getElementById("stealthKey")'));
   await click('[data-panel=menu]');
+  await page.waitForSelector('#menu:visible');
+  assert.equal(await page.locator('#menu [data-panel=proxy], #menu [data-action=toggleProxy]').count(),0);
+  assert.doesNotMatch(await page.innerText('#menu'), /代理|Proxy/i);
+  assert.equal(await page.locator('#controls [data-action=toggleProxy]').count(),1);
+  await capture('menu');
   await click('[data-theme=dark]');
   await click('[data-panel=guide]');
+  await click('[data-record=toggleProxy]');
+  await input('P',['control','shift'],true);
+  await until(()=>page.locator('[data-record=toggleProxy]').innerText().then(s=>s==='Ctrl+Shift+P'));
   await click('[data-record=borderless]');
   await input('H',['control','shift'],true);
   await page.waitForSelector('#error:visible');
@@ -117,8 +125,7 @@ async function run() {
   await page.waitForSelector('[data-action=toggleProxy][aria-pressed=true]');
   const route=()=>app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].contentView.children[0].webContents.session.resolveProxy('https://example.invalid/'));
   assert.equal(await route(),'PROXY 127.0.0.1:7897');
-  await click('[data-panel=menu]');
-  await click('[data-panel=proxy]');
+  await page.click('#controls [data-action=toggleProxy]',{button:'right'});
   await page.waitForSelector('#port:focus');
   assert.equal(await page.inputValue('#port'),'7897');
   await page.fill('#port','65536');
@@ -157,6 +164,12 @@ async function run() {
   assert.equal(await route(),'PROXY 127.0.0.1:'+port);
   await input('K',['control','shift'],true);
   await page.waitForSelector('#handle:visible');
+  await input('P',['control','shift']);
+  await until(()=>page.getAttribute('#controls [data-action=toggleProxy]','aria-pressed').then(value=>value==='false'));
+  await input('P',['control','shift']);
+  await until(()=>page.getAttribute('#controls [data-action=toggleProxy]','aria-pressed').then(value=>value==='true'));
+  assert.equal(await route(),'PROXY 127.0.0.1:'+port);
+  console.log('Only the toolbar offers Proxy. Its shortcut still works in borderless mode.');
   console.log('Restart preserved homepage, proxy, theme and shortcuts.');
 }
 run().catch(e=>{ console.error(e);process.exitCode=1; }).finally(async()=>{

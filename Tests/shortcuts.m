@@ -6,12 +6,17 @@
 #import "../Sources/main.m"
 #undef main
 
-// Use the real launch sequence, menus and event dispatcher. Only replace the
-// initial page so a standalone test never depends on bundled files or a network.
+// Use the real launch sequence, menus and event dispatcher. Load a local page
+// and capture the More menu before AppKit starts its blocking tracking loop.
 @interface FPShortcutTest : FPApplication
+@property(nonatomic, strong) NSMenu *moreMenu;
 @end
 
 @implementation FPShortcutTest
+- (void)popup:(NSMenu *)menu button:(NSButton *)sender {
+    self.moreMenu = menu;
+}
+
 - (void)newTab:(id)sender {
     [self.window setFrameAutosaveName:@""];
     WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
@@ -155,45 +160,66 @@ static void checkCustomBindings(FPApplication *app, NSWindow *guide) {
           "reset restores all visible hints");
 }
 
-static void checkProxyControls(FPApplication *app) {
+static BOOL containsProxyEntry(NSMenu *menu) {
+    for (NSMenuItem *item in menu.itemArray) {
+        if (item.action == @selector(toggleProxy:) || item.action == @selector(editProxy:) ||
+            [item.title localizedCaseInsensitiveContainsString:@"Proxy"] ||
+            [item.title containsString:@"代理"] || [item.title containsString:@"地址与端口"] ||
+            [item.title containsString:@"SOCKS5"] || [item.title containsString:@"HTTP CONNECT"] ||
+            containsProxyEntry(item.submenu)) return YES;
+    }
+    return NO;
+}
+
+static void checkProxyControls(FPShortcutTest *app) {
     NSButton *button = app.browser.view.proxyButton;
-    NSMenu *menu = [NSMenu new];
-    [app addPreferencesTo:menu];
-    NSMenu *network = [menu itemWithTitle:@"网络代理"].submenu;
-    NSMenuItem *toggle = app.shortcutItems[@"proxy"];
-    check([toggle.title isEqual:@"切换 Proxy"] && toggle.action == button.action &&
-          button.action == @selector(toggleProxy:) && button.enabled == FPProxy.supported,
-          "the Proxy menu command and toolbar share a toggle");
-    check([network itemWithTitle:@"编辑地址与端口…"].action == @selector(editProxy:) &&
-          [button.menu itemWithTitle:@"编辑地址与端口…"].action == @selector(editProxy:),
-          "port editor is available through settings and right-click");
-    if (!FPProxy.supported) return;
-    NSMenuItem *saved = [network itemAtIndex:1];
-    check([app validateMenuItem:saved] && saved.state == NSControlStateValueOff &&
-          [saved.title containsString:@"SOCKS5 · 127.0.0.1:19050"] && network.numberOfItems == 4,
-          "one saved endpoint is shown, without a separate preset");
+    [app.browser.view.moreButton performClick:nil];
+    check(app.moreMenu.numberOfItems && !containsProxyEntry(app.moreMenu), "no proxy in More");
+    check(app.status.menu.numberOfItems && !containsProxyEntry(app.status.menu), "no proxy in the status menu");
+    NSMenu *window = [NSApp.mainMenu itemWithTitle:@"窗口"].submenu;
+    check(window.numberOfItems && !containsProxyEntry(window) && !app.shortcutItems[@"proxy"],
+          "no proxy in the Window menu or menu shortcut table");
+    check(button.action == @selector(toggleProxy:) && button.target == app && button.enabled == FPProxy.supported,
+          "the toolbar toggles Proxy on supported systems");
+    if (!FPProxy.supported) {
+        check(!button.menu.numberOfItems && [button.toolTip containsString:@"macOS 14"],
+              "older systems show the OS requirement without offering an unusable editor");
+        return;
+    }
+    NSMenuItem *edit = [button.menu itemWithTitle:@"编辑地址与端口…"];
+    check(button.menu.numberOfItems == 1 && edit.action == @selector(editProxy:) &&
+          edit.target == app && [app validateMenuItem:edit],
+          "right-click exposes only the port and address editor");
     NSEvent *key = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
         modifierFlags:NSEventModifierFlagCommand | NSEventModifierFlagShift
         timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:app.window.windowNumber
         context:nil characters:@"K" charactersIgnoringModifiers:@"K" isARepeat:NO keyCode:ANSI_K];
     check(!FPRecordShortcut(@"proxy", key) && [button.toolTip containsString:@"⇧⌘K"],
           "a custom Proxy shortcut reaches the toolbar");
-    for (int cycle = 0; cycle < 2; ++cycle) {
-        [button performClick:nil];
-        check(app.proxy.mode != FPProxySystem && app.proxy.socks && app.proxy.port == 19050 &&
-              [app validateMenuItem:toggle] && toggle.state == NSControlStateValueOn,
-              "toolbar restores the custom proxy");
-        sendKey(app.window, ANSI_K, @"k", YES, NO, NSEventTypeKeyDown);
-        sendKey(app.window, ANSI_K, @"k", YES, YES, NSEventTypeKeyDown);
-        sendKey(app.window, ANSI_K, @"k", YES, NO, NSEventTypeKeyUp);
-        check(app.proxy.mode == FPProxySystem && [button.toolTip containsString:@"19050"] &&
-              [app validateMenuItem:toggle] && toggle.state == NSControlStateValueOff,
-              "the keyboard restores system routing once and retains the saved port");
+    check(menuModifiers(@selector(toggleProxy:), @"k") == 0, "recording never creates a menu item");
+    [button performClick:nil];
+    check(app.proxy.mode != FPProxySystem && app.proxy.socks && app.proxy.port == 19050,
+          "a click restores the custom proxy");
+    [button performClick:nil];
+    check(app.proxy.mode == FPProxySystem && [button.toolTip containsString:@"19050"],
+          "a second click restores system routing and retains the saved port");
+    for (int hidden = 0; hidden <= 1; ++hidden) {
+        if (hidden) [app toggleBars:nil];
+        for (int press = 0; press < 2; ++press) {
+            sendKey(app.window, ANSI_K, @"k", YES, NO, NSEventTypeKeyDown);
+            sendKey(app.window, ANSI_K, @"k", YES, YES, NSEventTypeKeyDown);
+            sendKey(app.window, ANSI_K, @"k", YES, NO, NSEventTypeKeyUp);
+            check(barsMatch(app, hidden) && button.hidden == hidden,
+                  "the Proxy shortcut preserves toolbar visibility");
+            check(press ? app.proxy.mode == FPProxySystem : app.proxy.socks && app.proxy.port == 19050,
+                  "the shortcut toggles Proxy once, even in borderless mode");
+        }
     }
+    [app toggleBars:nil];
     FPResetShortcuts();
 }
 
-static void checkShortcuts(FPApplication *app) {
+static void checkShortcuts(FPShortcutTest *app) {
     check([NSApp isKindOfClass:FPShortcutApplication.class], "production event dispatcher is installed");
     NSEventModifierFlags modifiers = NSEventModifierFlagShift | NSEventModifierFlagCommand;
     check(menuModifiers(@selector(toggleBars:), @"j") == modifiers, "borderless menu uses Shift-Command-J");
@@ -221,6 +247,8 @@ static void checkShortcuts(FPApplication *app) {
     for (NSWindow *panel in NSApp.windows) if (FPIsShortcutGuide(panel)) guide = panel;
     check(guide.visible && shortcutButton(guide.contentView, @"borderless"),
           "the shortcut guide exposes the editable borderless binding");
+    check(shortcutButton(guide.contentView, @"proxy") != nil,
+          "the shortcut guide still exposes the editable Proxy binding");
     sendKey(app.window, ANSI_B, @"文", YES, NO, NSEventTypeKeyDown);
     sendKey(app.window, ANSI_B, @"文", YES, NO, NSEventTypeKeyUp);
     check(barsMatch(app, NO), "physical B with non-Latin input leaves the frame unchanged");

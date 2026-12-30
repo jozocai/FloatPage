@@ -13,7 +13,7 @@ npm test
 npm run build
 ```
 
-输出为 `build/FloatPage-2.5.1-Windows-x64.zip`。第一次构建时会下载对应版本的 Windows 运行时。解压时保留整个 FloatPage 文件夹。
+输出为 `build/FloatPage-2.5.2-Windows-x64.zip`。第一次构建时会下载对应版本的 Windows 运行时。解压时保留整个 FloatPage 文件夹。
 
 在开发机上用 `npm start` 启动。在有图形桌面的环境中可另装 Playwright 做集成测试，测试使用独立配置和本机 HTTP 服务。
 

@@ -227,7 +227,6 @@ function render(next) {
   }
   if (panel === 'menu') {
     for (const button of all('[data-theme]')) pressed(button, button.dataset.theme === state.theme);
-    $('proxyName').textContent = enabled ? proxy.type.toUpperCase() + ' · ' + proxy.port : '跟随系统';
     for (const id of ['external','guide','fresh']) $(id+'Key').textContent = key(id);
     control('external').disabled = !state.url;
   }

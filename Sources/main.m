@@ -139,9 +139,11 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
     view.device.action = @selector(selectDevice:);
     view.proxyButton.target = self;
     view.proxyButton.action = @selector(toggleProxy:);
-    NSMenu *proxyMenu = [[NSMenu alloc] initWithTitle:@"网络代理"];
-    [self addNetworkItemsTo:proxyMenu];
-    view.proxyButton.menu = proxyMenu;
+    if (FPProxy.supported) {
+        NSMenu *proxyMenu = [NSMenu new];
+        Item(proxyMenu, @"编辑地址与端口…", @"", self, @selector(editProxy:));
+        view.proxyButton.menu = proxyMenu;
+    }
     view.borderlessButton.target = self;
     view.borderlessButton.action = @selector(toggleBars:);
     view.moreButton.target = self;
@@ -241,7 +243,6 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
     if (shortcuts) {
         [self bind:@"desktop" menu:menu action:@selector(desktop:)].title = @"Mac";
         [self bind:@"phone" menu:menu action:@selector(phone:)].title = @"iPhone";
-        [self bind:@"proxy" menu:menu action:@selector(toggleProxy:)];
         [menu addItem:NSMenuItem.separatorItem];
         [self bind:@"borderless" menu:menu action:@selector(toggleBars:)];
     } else {
@@ -259,18 +260,6 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
     Item(appearance, @"跟随系统", @"", self, @selector(changeTheme:)).tag = FPThemeSystem;
     Item(appearance, @"浅色", @"", self, @selector(changeTheme:)).tag = FPThemeLight;
     Item(appearance, @"深色", @"", self, @selector(changeTheme:)).tag = FPThemeDark;
-    [self addNetworkItemsTo:Submenu(menu, @"网络代理")];
-}
-
-- (void)addNetworkItemsTo:(NSMenu *)network {
-    Item(network, @"跟随系统", @"", self, @selector(useSystem:));
-    Item(network, @"Proxy", @"", self, @selector(useSavedProxy:));
-    [network addItem:NSMenuItem.separatorItem];
-    Item(network, @"编辑地址与端口…", @"", self, @selector(editProxy:));
-    if (!FPProxy.supported) {
-        [network addItem:NSMenuItem.separatorItem];
-        Item(network, @"指定代理需要 macOS 14 或更新版本", @"", nil, NULL).enabled = NO;
-    }
 }
 
 - (void)createMenus {
@@ -375,10 +364,6 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
     SEL action = item.action;
     if (action == @selector(editFavorites:)) return !NSApp.modalWindow && !_window.attachedSheet;
     if (action == @selector(changeTheme:)) item.state = item.tag == _theme;
-    if (action == @selector(toggleProxy:)) {
-        item.state = _proxy.mode != FPProxySystem;
-        return FPProxy.supported;
-    }
     if (action == @selector(toggleStealth:)) item.state = _window.stealth;
     if (action == @selector(toggleBars:)) {
         item.state = _window.barsHidden;
@@ -386,12 +371,6 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
     }
     if (action == @selector(desktop:)) item.state = !_browser.mobile;
     if (action == @selector(phone:)) item.state = _browser.mobile;
-    if (action == @selector(useSystem:)) item.state = _proxy.mode == FPProxySystem;
-    if (action == @selector(useSavedProxy:)) {
-        item.title = [@"Proxy · " stringByAppendingString:self.proxyEndpoint.displayName];
-        item.state = _proxy.mode != FPProxySystem;
-        return FPProxy.supported;
-    }
     if (action == @selector(editProxy:)) return FPProxy.supported && !NSApp.modalWindow && !_window.attachedSheet;
     if (action == @selector(cycle:)) return _tabs.count > 1;
     if (action == @selector(back:)) return _browser.view.web.canGoBack;
@@ -408,10 +387,6 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
 
 - (void)toggleProxy:(id)sender {
     if (FPProxy.supported) [self selectProxy:(_proxy.mode == FPProxySystem ? self.proxyEndpoint : FPProxy.system)];
-}
-- (void)useSystem:(id)sender { [self selectProxy:FPProxy.system]; }
-- (void)useSavedProxy:(id)sender {
-    if (_proxy.mode == FPProxySystem && FPProxy.supported) [self selectProxy:self.proxyEndpoint];
 }
 - (void)editProxy:(id)sender {
     if (!FPProxy.supported || NSApp.modalWindow || _window.attachedSheet) return;
@@ -441,14 +416,14 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
 }
 
 - (void)updateControls {
-    [_browser.view updateStealth:_window.stealth mobile:_browser.mobile proxyName:_proxy.displayName];
+    [_browser.view updateStealth:_window.stealth mobile:_browser.mobile];
     [_browser.view updateProxy:_proxy.mode != FPProxySystem supported:FPProxy.supported
                       endpoint:self.proxyEndpoint.displayName];
     [_browser.view updateOpacity:_window.opacityPercent];
     NSString *label = _window.stealth ? @"浮页 · 置顶隐身" : @"浮页";
     _status.button.image = [NSImage imageWithSystemSymbolName:_window.stealth ? @"eye.slash" : @"paperplane"
                                     accessibilityDescription:label];
-    _status.button.toolTip = [NSString stringWithFormat:@"%@ · %@", label, _proxy.displayName];
+    _status.button.toolTip = label;
 }
 
 - (void)toggleStealth:(id)sender {
@@ -577,6 +552,12 @@ static NSMenu *Submenu(NSMenu *main, NSString *title) {
     if ([identifier isEqual:@"nextAlt"]) identifier = @"next";
     if (window.ignoresMouseEvents && ![@[@"borderless", @"stealth", @"reveal", @"opaque",
           @"focus", @"new", @"close", @"guide"] containsObject:identifier]) return YES;
+    // Proxy has no menu item. Its shortcut also works when the toolbar is hidden.
+    if ([identifier isEqual:@"proxy"]) {
+        if (!FPProxy.supported) return NO;
+        [controller toggleProxy:nil];
+        return YES;
+    }
     NSMenuItem *item = controller.shortcutItems[identifier];
     if (!item || ![controller validateMenuItem:item]) return NO;
     [self sendAction:item.action to:item.target from:item];

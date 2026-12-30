@@ -233,11 +233,10 @@ static void SetToggle(NSButton *button, BOOL on, NSString *image, NSString *tip)
     [self updateNavigation];
 }
 
-- (void)updateStealth:(BOOL)stealth mobile:(BOOL)mobile proxyName:(NSString *)proxyName {
+- (void)updateStealth:(BOOL)stealth mobile:(BOOL)mobile {
     [self updateStealthButton:stealth];
     _device.selectedSegment = mobile ? 1 : 0;
-    _moreButton.toolTip = [NSString stringWithFormat:@"更多设置 · %@ · %@",
-                           mobile ? @"iPhone" : @"Mac", proxyName];
+    _moreButton.toolTip = mobile ? @"更多设置 · iPhone" : @"更多设置 · Mac";
 }
 
 - (void)updateProxy:(BOOL)enabled supported:(BOOL)supported endpoint:(NSString *)endpoint {

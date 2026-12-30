@@ -6,10 +6,10 @@
 
 ## 下载与安装
 
-| 系统 | 下载浮页 2.5.1 | 安装方法 |
+| 系统 | 下载浮页 2.5.2 | 安装方法 |
 | --- | --- | --- |
-| Windows 10 / 11（x64） | **[下载 Windows 版](https://github.com/jozocai/FloatPage/releases/download/v2.5.1/FloatPage-2.5.1-Windows-x64.zip)** | 解压整个文件夹，双击里面的 `FloatPage.exe` |
-| macOS 12 及以上（Intel / Apple 芯片） | **[下载 Mac 通用版](https://github.com/jozocai/FloatPage/releases/download/v2.5.1/FloatPage-2.5.1-macOS.zip)** | 解压后将 `FloatPage.app` 拖进“应用程序” |
+| Windows 10 / 11（x64） | **[下载 Windows 版](https://github.com/jozocai/FloatPage/releases/download/v2.5.2/FloatPage-2.5.2-Windows-x64.zip)** | 解压整个文件夹，双击里面的 `FloatPage.exe` |
+| macOS 12 及以上（Intel / Apple 芯片） | **[下载 Mac 通用版](https://github.com/jozocai/FloatPage/releases/download/v2.5.2/FloatPage-2.5.2-macOS.zip)** | 解压后将 `FloatPage.app` 拖进“应用程序” |
 
 更新前请先退出旧版。Windows 版未签名，Mac 版采用临时签名、未经 Apple 公证，系统可能会提示确认来源。
 

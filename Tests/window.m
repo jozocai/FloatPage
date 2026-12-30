@@ -123,7 +123,7 @@ static void checkToolbarState(FPBrowserView *view) {
           [view.homeButton.toolTip isEqual:FPKeyHint(@"回到开始页", @"home")] &&
           [view.reloadButton.toolTip isEqual:FPKeyHint(@"重新载入", @"reload")],
           "navigation hints follow the keyboard settings");
-    [view updateStealth:NO mobile:NO proxyName:@"跟随系统"];
+    [view updateStealth:NO mobile:NO];
     NSString *endpoint = @"SOCKS5 · 127.0.0.1:9050";
     [view updateProxy:NO supported:NO endpoint:endpoint];
     check(view.device.selectedSegment == 0, "Mac mode selected");
@@ -134,11 +134,11 @@ static void checkToolbarState(FPBrowserView *view) {
           [view.proxyButton.toolTip containsString:@"已关闭"] && [view.proxyButton.toolTip containsString:endpoint],
           "disabled Proxy remembers which endpoint will be enabled");
     NSColor *offTint = view.proxyButton.contentTintColor;
-    [view updateStealth:YES mobile:YES proxyName:endpoint];
+    [view updateStealth:YES mobile:YES];
     [view updateProxy:YES supported:YES endpoint:endpoint];
     [view refreshShortcutHints];
-    check(view.device.selectedSegment == 1 && [view.moreButton.toolTip containsString:endpoint],
-          "iPhone selection and proxy summary reflect the current settings");
+    check(view.device.selectedSegment == 1 && [view.moreButton.toolTip isEqual:@"更多设置 · iPhone"],
+          "the More button reflects the device without repeating the proxy address");
     check([view.proxyButton.toolTip hasPrefix:FPKeyHint(@"Proxy 已开启，点击恢复跟随系统", @"proxy")] &&
           [view.proxyButton.toolTip containsString:endpoint] && ![view.proxyButton.contentTintColor isEqual:offTint],
           "Proxy on state has a distinct tint and tooltip after shortcut refresh");
@@ -206,7 +206,7 @@ int main(void) {
         [root.tabBar updateTitles:@[@"浮页"] selected:0];
         checkLayout(root, first, NO, @"浮页", 0);
         for (int on = 0; on < 2; ++on) {
-            [first updateStealth:on mobile:NO proxyName:@"跟随系统"];
+            [first updateStealth:on mobile:NO];
             NSButton *pin = first.stealthButton;
             check(pin.image && pin.imagePosition == NSImageOnly && !pin.title.length,
                   "stealth toggle is icon-only");
@@ -230,7 +230,7 @@ int main(void) {
             check(NSWidth(root.bounds) == width.doubleValue, "compact window width applied");
             checkLayout(root, second, NO, titles.lastObject, 11);
         }
-        [second updateStealth:NO mobile:NO proxyName:@"跟随系统"];
+        [second updateStealth:NO mobile:NO];
         [second updateProxy:NO supported:YES endpoint:@"HTTP CONNECT · 127.0.0.1:7897"];
         check(second.device.selectedSegment == 0 && [second.proxyButton.toolTip containsString:@"已关闭"],
               "desktop selection and proxy state restored");

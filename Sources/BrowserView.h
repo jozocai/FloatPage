@@ -12,7 +12,7 @@
 @property(nonatomic, strong, readonly) NSSlider *slider;
 @property(nonatomic) BOOL barsHidden;
 - (instancetype)initWithFrame:(NSRect)frame webView:(WKWebView *)web;
-- (void)updateStealth:(BOOL)stealth mobile:(BOOL)mobile proxyName:(NSString *)proxyName;
+- (void)updateStealth:(BOOL)stealth mobile:(BOOL)mobile;
 - (void)updateProxy:(BOOL)enabled supported:(BOOL)supported endpoint:(NSString *)endpoint;
 - (void)refreshShortcutHints;
 - (void)updateOpacity:(NSInteger)opacity;
